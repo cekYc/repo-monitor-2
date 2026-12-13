@@ -13,7 +13,7 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-  theme: "dark",
+  theme: "light",
   toggleTheme: () => {},
 });
 
@@ -21,11 +21,11 @@ export function useTheme() {
   return useContext(ThemeContext);
 }
 
-/** Dark-first. The cookie gives the server the right class for the first
+/** The cookie gives the server the right class for the first
  *  paint, the stored preference takes over on the client, and the class on
  *  <html> is kept in sync by a DOM-only effect. */
 export function ThemeProvider({
-  initialTheme = "dark",
+  initialTheme = "light",
   children,
 }: {
   initialTheme?: Theme;

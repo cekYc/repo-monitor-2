@@ -1,95 +1,72 @@
 @import "tailwindcss";
+@import "./shell.css";
+@import "./report.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ── Design tokens ──────────────────────────────────────────────
-   Dark-first. One purple accent, hairline borders, no decorative
-   shadows (a single popover shadow). Every token has a light and a
-   dark value so the whole UI works in both themes.               */
-
 :root {
-  /* Surfaces — light theme */
-  --canvas: #fafafa;
-  --surface: #ffffff;
-  --panel: #f4f4f5;
-  --panel-strong: #ebebee;
-  --hairline: #e8e8ec;
-  --hairline-strong: #d8d8de;
-
-  /* Text */
-  --fg: #18181b;
-  --muted: #52525b;
-  --faint: #696973;
-
-  /* Accent — single purple */
-  --accent: #7c3aed;
-  --accent-hover: #6d28d9;
-  --accent-fg: #ffffff;
-  --accent-text: #6d28d9;
-  --accent-soft: #f3efff;
-  --accent-line: #ddd0fd;
-
-  /* Status */
-  --success: #059669;
-  --success-soft: #e8f6f0;
-  --warning: #b45309;
-  --warning-soft: #fdf1e3;
-  --danger: #dc2626;
-  --danger-soft: #fdecec;
-  --neutral-soft: #f1f1f3;
-
-  /* Chart marks for line deltas. Validated as a pair (dataviz validator:
-     lightness band, CVD ΔE ≥ 8, contrast ≥ 3:1) against each theme's surface. */
-  --chart-add: #059669;
-  --chart-del: #dc2626;
-
-  /* Radius scale */
-  --radius-sm: 8px;
+  color-scheme: light;
+  --canvas: #faf9f8;
+  --surface: #fff;
+  --panel: #f6f5f5;
+  --panel-strong: #eeeced;
+  --hairline: #e8e5e5;
+  --hairline-strong: #d8d3d5;
+  --fg: #26232e;
+  --muted: #565462;
+  --faint: #75717d;
+  --accent: #e74e3c;
+  --accent-hover: #d44031;
+  --accent-fg: white;
+  --accent-text: #ce402f;
+  --accent-soft: #ffede7;
+  --accent-line: #ffcfc0;
+  --line: #fa6751;
+  --success: #0a977e;
+  --success-soft: #e2f7ed;
+  --warning: #a65919;
+  --warning-soft: #fff4e0;
+  --danger: #bf3049;
+  --danger-soft: #ffebee;
+  --neutral-soft: var(--panel);
+  --chart-add: var(--success);
+  --chart-del: var(--danger);
+  --radius-sm: 7px;
   --radius-md: 10px;
   --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-xl: 18px;
   --radius-pill: 999px;
-
-  /* The single allowed shadow: floating layers only */
-  --shadow-pop: 0 1px 2px rgba(9, 9, 11, 0.06), 0 12px 32px -8px rgba(9, 9, 11, 0.18);
-
-  /* Layout rhythm */
-  --header-h: 56px;
-  --tabbar-h: 56px;
+  --shadow-pop: 0 8px 42px -10px #34263833, 0 1px 3px #35242c0c;
+  --shade: 0 2px 5px #32232e04, 0 1px 2px #41263e03;
+  --heading: "Plus Jakarta Sans Variable", "Inter Variable", sans-serif;
+  --body: "Inter Variable", system-ui, sans-serif;
+  --sky: #ffe5d9;
 }
-
 .dark {
-  --canvas: #09090b;
-  --surface: #101014;
-  --panel: #17171c;
-  --panel-strong: #1f1f26;
-  --hairline: #232329;
-  --hairline-strong: #31313a;
-
-  --fg: #f4f4f5;
-  --muted: #a1a1ac;
-  --faint: #868692;
-
-  --accent: #8b5cf6;
-  --accent-hover: #9b73f8;
-  --accent-fg: #ffffff;
-  --accent-text: #c3aefc;
-  --accent-soft: #1d1630;
-  --accent-line: #3a2c60;
-
-  --success: #34d399;
-  --success-soft: #0d2a21;
-  --warning: #fbbf24;
-  --warning-soft: #2a2010;
-  --danger: #f87171;
-  --danger-soft: #2d1616;
-  --neutral-soft: #1b1b21;
-
-  /* Same pair, stepped into the dark lightness band (validated on --surface) */
-  --chart-add: #12ab7a;
-  --chart-del: #e5393d;
-
-  --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.5), 0 14px 40px -10px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+  --canvas: #18171e;
+  --surface: #222129;
+  --panel: #2c2b35;
+  --panel-strong: #36333e;
+  --hairline: #393741;
+  --hairline-strong: #514c5a;
+  --fg: #fbf7f5;
+  --muted: #c6c1cb;
+  --faint: #aaa4b5;
+  --accent: #e85442;
+  --accent-hover: #cb4236;
+  --accent-text: #ff9887;
+  --accent-soft: #472c32;
+  --accent-line: #714139;
+  --line: #ff836e;
+  --success: #44c3a8;
+  --success-soft: #143830;
+  --warning: #ffc17e;
+  --warning-soft: #403228;
+  --danger: #ff8c9c;
+  --danger-soft: #482632;
+  --shadow-pop: 0 12px 38px #0005;
+  --sky: #3c2a3b;
 }
 
 @theme inline {
@@ -119,8 +96,8 @@
   --color-danger-soft: var(--danger-soft);
   --color-neutral-soft: var(--neutral-soft);
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--body);
+  --font-mono: ui-monospace, Consolas, monospace;
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
@@ -134,8 +111,16 @@
 body {
   background: var(--canvas);
   color: var(--fg);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
-    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family:
+    var(--body),
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    Helvetica,
+    Arial,
+    sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -149,6 +134,7 @@ body {
     background: var(--surface);
     border: 1px solid var(--hairline);
     border-radius: var(--radius-xl);
+    box-shadow: var(--shade);
   }
 
   .card-quiet {
@@ -172,6 +158,7 @@ body {
     letter-spacing: -0.01em;
   }
   .t-title {
+    font-family: var(--heading);
     font-size: 1rem;
     line-height: 1.5rem;
     font-weight: 600;
@@ -214,10 +201,14 @@ body {
     padding: 0 0.875rem;
     border-radius: var(--radius-md);
     font-size: 0.8125rem;
-    font-weight: 500;
+    font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      color 0.15s,
+      opacity 0.15s;
   }
   .btn:disabled {
     opacity: 0.45;
@@ -233,7 +224,7 @@ body {
     border-color: var(--accent-hover);
   }
   .btn-ghost {
-    background: transparent;
+    background: var(--surface);
     color: var(--muted);
     border: 1px solid var(--hairline);
   }
@@ -262,7 +253,7 @@ body {
     padding: 0 0.75rem;
     border-radius: var(--radius-md);
     border: 1px solid var(--hairline);
-    background: var(--canvas);
+    background: var(--surface);
     color: var(--fg);
     font-size: 0.8125rem;
     outline: none;
@@ -289,7 +280,9 @@ body {
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
-    transition: border-color 0.15s, color 0.15s;
+    transition:
+      border-color 0.15s,
+      color 0.15s;
   }
   .chip:hover {
     border-color: var(--hairline-strong);
@@ -310,21 +303,18 @@ body {
 
 /* Skeleton shimmer — the loading language of the whole app */
 @keyframes rm-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
 }
 .skeleton {
   background: var(--panel);
   border-radius: var(--radius-sm);
   animation: rm-pulse 1.6s ease-in-out infinite;
-}
-
-/* Sample content stays legible but reads as visibly not-real data */
-.sample-dim {
-  opacity: 0.62;
-  filter: saturate(0.7);
-  pointer-events: none;
-  user-select: none;
 }
 
 html {
@@ -357,7 +347,9 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

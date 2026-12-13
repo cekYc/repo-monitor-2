@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
-  <rect width="192" height="192" rx="32" fill="#6366f1"/>
-  <text x="96" y="115" text-anchor="middle" fill="white" font-size="80" font-family="system-ui" font-weight="bold">RM</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 34 32" shape-rendering="crispEdges">
+<path fill="#302738" d="M2 3h4v2h3v2h3v2h8V7h3V5h3V3h4v12h2v10h-3v3h-4v2H7v-2H3v-3H0V15h2z"/>
+<path fill="#ff927e" d="M4 7h2v2h2v2H6v2H4zM28 7h-2v2h-2v2h2v2h2z"/>
+<path fill="white" d="M7 16h4v5H7zM21 16h4v5h-4zM13 22h2v1h2v-1h2v2h-2v1h-2v-1h-2z"/>
+<path fill="#ff927e" d="M4 21h4v2H4zM24 21h4v2h-4z"/>
 </svg>

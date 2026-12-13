@@ -56,7 +56,7 @@ type Translate = (key: TranslationKey) => string;
 
 const DOMAIN_COLORS: Record<TechnicalDomain, string> = {
   systems: "#0891b2",
-  web: "#6366f1",
+  web: "#f16651",
   data: "#f59e0b",
   other: "#a1a1aa",
 };
@@ -195,8 +195,8 @@ function CharacteristicCard({
       </div>
 
       <div className="mb-4 grid grid-cols-2 gap-3">
-        <SignalBar login={loginA} score={scoreA} color="#6366f1" />
-        <SignalBar login={loginB} score={scoreB} color="#a855f7" />
+        <SignalBar login={loginA} score={scoreA} color="#f16651" />
+        <SignalBar login={loginB} score={scoreB} color="#398bc9" />
       </div>
 
       <div className="overflow-hidden rounded-xl border border-hairline">
@@ -214,10 +214,10 @@ function CharacteristicCard({
               {metric.label}
               {metric.note ? <span className="ml-1 text-faint">ⓘ</span> : null}
             </span>
-            <span className="tnum min-w-0 break-words text-right font-mono text-indigo-600 dark:text-indigo-400">
+            <span className="tnum min-w-0 break-words text-right font-mono text-orange-600 dark:text-orange-400">
               {metric.valueA}
             </span>
-            <span className="tnum min-w-0 break-words text-right font-mono text-purple-600 dark:text-purple-400">
+            <span className="tnum min-w-0 break-words text-right font-mono text-sky-600 dark:text-sky-400">
               {metric.valueB}
             </span>
           </div>
@@ -251,8 +251,8 @@ function DomainDistribution({
         {[
           { login: loginA, distribution: distributionA },
           { login: loginB, distribution: distributionB },
-        ].map(({ login, distribution }) => (
-          <div key={login}>
+        ].map(({ login, distribution }, index) => (
+          <div key={index}>
             <div className="mb-1 flex items-center justify-between text-[10px] text-faint">
               <span>@{login}</span>
               <span className="tnum">
@@ -355,10 +355,10 @@ export default function UserCompare({ userA, userB }: UserCompareProps) {
   };
 
   return (
-    <div className="space-y-6" ref={compareRef}>
+    <div className="space-y-5 py-3" ref={compareRef}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-base font-semibold text-fg">{t("compare.character.title")}</h2>
+          <h2 className="text-xl font-semibold text-fg">{t("compare.character.title")}</h2>
           <p className="mt-1 max-w-3xl text-sm text-muted">{t("compare.character.subtitle")}</p>
         </div>
         <button
@@ -372,15 +372,15 @@ export default function UserCompare({ userA, userB }: UserCompareProps) {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {[
-          { analysis: userA, characteristics: characteristicsA, tone: "indigo" },
-          { analysis: userB, characteristics: characteristicsB, tone: "purple" },
+          { analysis: userA, characteristics: characteristicsA, tone: "orange" },
+          { analysis: userB, characteristics: characteristicsB, tone: "sky" },
         ].map(({ analysis, characteristics, tone }) => (
           <section
-            key={analysis.user.login}
+            key={tone}
             className={`rounded-2xl border p-5 ${
-              tone === "indigo"
-                ? "border-indigo-200 bg-indigo-50 dark:border-indigo-900 dark:bg-indigo-950/20"
-                : "border-purple-200 bg-purple-50 dark:border-purple-900 dark:bg-purple-950/20"
+              tone === "orange"
+                ? "border-orange-200 bg-orange-50 dark:border-orange-900 dark:bg-orange-950/20"
+                : "border-sky-200 bg-sky-50 dark:border-sky-900 dark:bg-sky-950/20"
             }`}
           >
             <div className="flex items-center gap-3">
@@ -437,11 +437,11 @@ export default function UserCompare({ userA, userB }: UserCompareProps) {
           <p className="mt-2 text-sm leading-relaxed text-muted">{t("compare.character.mapDesc")}</p>
           <div className="mt-5 space-y-2.5 text-xs">
             <div className="flex items-center gap-2 text-muted">
-              <span className="h-2.5 w-2.5 rounded-full bg-indigo-500" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#f16651]" />
               @{loginA}
             </div>
             <div className="flex items-center gap-2 text-muted">
-              <span className="h-2.5 w-2.5 rounded-full bg-purple-500" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#398bc9]" />
               @{loginB}
             </div>
           </div>
@@ -452,8 +452,8 @@ export default function UserCompare({ userA, userB }: UserCompareProps) {
               <PolarGrid stroke="var(--hairline-strong)" />
               <PolarAngleAxis dataKey="dimension" tick={{ fill: "var(--muted)", fontSize: 11 }} />
               <PolarRadiusAxis angle={45} domain={[0, 100]} tick={false} axisLine={false} />
-              <Radar name={loginA} dataKey="userA" stroke="#6366f1" fill="#6366f1" fillOpacity={0.18} strokeWidth={2} />
-              <Radar name={loginB} dataKey="userB" stroke="#a855f7" fill="#a855f7" fillOpacity={0.14} strokeWidth={2} />
+              <Radar name={loginA} dataKey="userA" stroke="#f16651" fill="#f16651" fillOpacity={0.18} strokeWidth={2} />
+              <Radar name={loginB} dataKey="userB" stroke="#398bc9" fill="#398bc9" fillOpacity={0.14} strokeWidth={2} />
               <Tooltip contentStyle={tooltipStyle} />
             </RadarChart>
           </ResponsiveContainer>
@@ -562,18 +562,18 @@ export default function UserCompare({ userA, userB }: UserCompareProps) {
         </section>
 
         {[
-          { login: loginA, languages: uniqueA, tone: "indigo" },
-          { login: loginB, languages: uniqueB, tone: "purple" },
+          { login: loginA, languages: uniqueA, tone: "orange" },
+          { login: loginB, languages: uniqueB, tone: "sky" },
         ].map(({ login, languages, tone }) => (
           <section
             key={login}
             className={`rounded-xl border p-4 ${
-              tone === "indigo"
-                ? "border-indigo-200 bg-indigo-50 dark:border-indigo-900 dark:bg-indigo-950/20"
-                : "border-purple-200 bg-purple-50 dark:border-purple-900 dark:bg-purple-950/20"
+              tone === "orange"
+                ? "border-orange-200 bg-orange-50 dark:border-orange-900 dark:bg-orange-950/20"
+                : "border-sky-200 bg-sky-50 dark:border-sky-900 dark:bg-sky-950/20"
             }`}
           >
-            <h3 className={`mb-2 text-sm font-semibold ${tone === "indigo" ? "text-indigo-700 dark:text-indigo-400" : "text-purple-700 dark:text-purple-400"}`}>
+            <h3 className={`mb-2 text-sm font-semibold ${tone === "orange" ? "text-orange-700 dark:text-orange-400" : "text-sky-700 dark:text-sky-400"}`}>
               @{login} · {t("compare.uniqueLangs")} ({languages.length})
             </h3>
             <div className="flex flex-wrap gap-1.5">
@@ -598,8 +598,8 @@ export default function UserCompare({ userA, userB }: UserCompareProps) {
               <YAxis type="category" dataKey="name" width={100} fontSize={12} tickLine={false} axisLine={false} />
               <Tooltip formatter={(value) => [`${value}%`, ""]} contentStyle={tooltipStyle} />
               <Legend />
-              <Bar name={loginA} dataKey="userA" fill="#6366f1" radius={[0, 4, 4, 0]} barSize={14} />
-              <Bar name={loginB} dataKey="userB" fill="#a855f7" radius={[0, 4, 4, 0]} barSize={14} />
+              <Bar name={loginA} dataKey="userA" fill="#f16651" radius={[0, 4, 4, 0]} barSize={14} />
+              <Bar name={loginB} dataKey="userB" fill="#398bc9" radius={[0, 4, 4, 0]} barSize={14} />
             </BarChart>
           </ResponsiveContainer>
         </div>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Segmented from "@/components/ui/Segmented";
+import type { View } from "./Report";
+import { formatBytes } from "@/lib/utils";
 import Collapsible from "@/components/ui/Collapsible";
 import InsightsPanel from "@/components/analyze/InsightsPanel";
 import OrgPanel from "@/components/analyze/OrgPanel";
@@ -17,103 +18,98 @@ import RepoTimeline from "@/components/RepoTimeline";
 import { useLocale } from "@/components/LocaleProvider";
 import type { UserAnalysis } from "@/lib/github";
 
-type TabId = "activity" | "quality" | "persona" | "insights" | "tools";
-
-/** Level 5: everything that is not part of the headline read.
- *
- *  Heatmap, health, persona and the tooling all sit behind one tab strip, and
- *  a tab's modules only mount once it has been opened — so this whole block
- *  costs nothing until asked for. Once opened, a tab stays mounted so its data
- *  survives switching back and forth. */
-export default function SecondaryPanels({
-  analysis,
-  token,
-}: {
-  analysis: UserAnalysis;
-  token: string;
-}) {
-  const { t } = useLocale();
-  const [tab, setTab] = useState<TabId>("activity");
-  const [visited, setVisited] = useState<Set<TabId>>(new Set(["activity"]));
-  const login = analysis.user.login;
-
-  const open = (id: TabId) => {
-    setTab(id);
-    setVisited((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
-  };
-
-  const tabs: { id: TabId; label: string }[] = [
-    { id: "activity", label: t("panels.activity") },
-    { id: "quality", label: t("panels.quality") },
-    { id: "persona", label: t("panels.persona") },
-    { id: "insights", label: t("panels.insights") },
-    { id: "tools", label: t("panels.tools") },
-  ];
-
+// Preserve loaded tools when switching views without spending quota up front.
+function Pane({ active, children }: { active: boolean; children: ReactNode }) {
+  const [visited, setVisited] = useState(active);
+  if (active && !visited) setVisited(true);
+  if (!visited) return null;
   return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="t-title text-fg">{t("panels.title")}</h2>
-        <Segmented items={tabs} value={tab} onChange={open} />
-      </div>
-
-      <Pane id="activity" tab={tab} visited={visited}>
-        <div className="space-y-3">
-          <ContributionHeatmap username={login} token={token} />
-          <RepoTimeline repos={analysis.repos} />
-        </div>
-      </Pane>
-
-      <Pane id="quality" tab={tab} visited={visited}>
-        <div className="space-y-3">
-          <HealthScore username={login} token={token} />
-          <ProjectLeaderboard repos={analysis.repos} />
-        </div>
-      </Pane>
-
-      <Pane id="persona" tab={tab} visited={visited}>
-        <DeveloperPersona username={login} token={token} />
-      </Pane>
-
-      <Pane id="insights" tab={tab} visited={visited}>
-        <div className="space-y-3">
-          <InsightsPanel repos={analysis.repos} />
-          {analysis.analysisScope === "owner" && <ProfileVisibility analysis={analysis} />}
-        </div>
-      </Pane>
-
-      <Pane id="tools" tab={tab} visited={visited}>
-        <div className="space-y-3">
-          <Collapsible title={t("org.title")}>
-            <OrgPanel login={login} />
-          </Collapsible>
-          <BadgeGenerator username={login} token={token} />
-          <CustomExtensionScanner username={login} token={token} />
-          <RepoSuggestions
-            topLanguages={analysis.overallLanguages.slice(0, 3).map((l) => l.name)}
-            token={token}
-          />
-        </div>
-      </Pane>
+    <section hidden={!active} className="reports space-y-4">
+      {children}
     </section>
   );
 }
 
-function Pane({
-  id,
-  tab,
-  visited,
-  children,
+export default function SecondaryPanels({
+  analysis,
+  view,
+  sample,
+  included,
 }: {
-  id: TabId;
-  tab: TabId;
-  visited: Set<TabId>;
-  children: ReactNode;
+  analysis: UserAnalysis;
+  included: UserAnalysis["repos"];
+  view: View;
+  sample: boolean;
 }) {
-  if (!visited.has(id)) return null;
+  const { t, locale } = useLocale();
+  const login = analysis.user.login;
+  const { repos } = analysis;
+  const tr = locale === "tr";
   return (
-    <div role="tabpanel" hidden={tab !== id}>
-      {children}
-    </div>
+    <>
+      <Pane active={view === "activity"}>
+        {!sample && <ContributionHeatmap username={login} />}
+        <RepoTimeline repos={repos} />
+      </Pane>
+      <Pane active={view === "quality"}>
+        <HealthScore username={login} preview={sample ? repos : undefined} />
+        <ProjectLeaderboard repos={repos} />
+      </Pane>
+      <Pane active={view === "persona"}>
+        <DeveloperPersona username={login} />
+      </Pane>
+      <Pane active={view === "insights"}>
+        <div className="card p-5">
+          <h3 className="t-title mb-4">
+            {tr ? "Özete dahil edilen repolar" : "Repositories in overview"}
+          </h3>
+          <dl className="figures">
+            <div>
+              <dt>
+                {t("metric.activeRepos")} · {t("metric.lastMonth")}
+              </dt>
+              <dd>{included.filter((r) => r.advancedMetrics?.commitsLastMonth).length}</dd>
+            </div>
+            <div>
+              <dt>Commit · {t("metric.lastMonth")}</dt>
+              <dd>{included.reduce((a, r) => a + (r.advancedMetrics?.commitsLastMonth ?? 0), 0)}</dd>
+            </div>
+            <div>
+              <dt>{t("metric.avgRepoSize")}</dt>
+              <dd>
+                {formatBytes(included.reduce((a, r) => a + r.totalBytes, 0) / (included.length || 1))}
+              </dd>
+            </div>
+            <div>
+              <dt>{t("metric.avgLanguages")}</dt>
+              <dd>
+                {(
+                  included.reduce((a, r) => a + r.languagePercentages.length, 0) / (included.length || 1)
+                ).toFixed(1)}
+              </dd>
+            </div>
+          </dl>
+        </div>
+        <InsightsPanel repos={repos} />
+        {analysis.analysisScope === "owner" && <ProfileVisibility analysis={analysis} />}
+      </Pane>
+      <Pane active={view === "tools"}>
+        <Collapsible
+          title={t("org.title")}
+          hint={
+            tr
+              ? "Organizasyonun üyelerini ve projelerini incele"
+              : "Explore members and projects in this organization"
+          }
+        >
+          <OrgPanel login={login} />
+        </Collapsible>
+        <Collapsible title={t("badge.title")} hint={t("badge.description")}>
+          <BadgeGenerator username={login} />
+        </Collapsible>
+        <CustomExtensionScanner username={login} />
+        <RepoSuggestions topLanguages={analysis.overallLanguages.slice(0, 3).map((l) => l.name)} />
+      </Pane>
+    </>
   );
 }

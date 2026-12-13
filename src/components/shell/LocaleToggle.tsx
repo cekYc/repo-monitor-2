@@ -1,20 +1,18 @@
 "use client";
-
+import { Globe } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
 
 export default function LocaleToggle() {
   const { locale, setLocale, t } = useLocale();
-  const next = locale === "tr" ? "en" : "tr";
-
   return (
     <button
-      type="button"
-      onClick={() => setLocale(next)}
-      className="btn btn-ghost h-9 w-9 px-0 tnum"
+      className="tool"
       title={t("locale.switch")}
       aria-label={t("locale.switch")}
+      onClick={() => setLocale(locale === "tr" ? "en" : "tr")}
     >
-      {next.toUpperCase()}
+      <Globe size={16} />
+      {locale.toUpperCase()}
     </button>
   );
 }

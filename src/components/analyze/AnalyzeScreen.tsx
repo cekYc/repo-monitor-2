@@ -3,11 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import AnalyzeSkeleton from "@/components/analyze/AnalyzeSkeleton";
-import LanguageDna from "@/components/analyze/LanguageDna";
-import MetricGrid from "@/components/analyze/MetricGrid";
-import ProfileSummary from "@/components/analyze/ProfileSummary";
-import RepoGrid from "@/components/analyze/RepoGrid";
-import SecondaryPanels from "@/components/analyze/SecondaryPanels";
+import Report from "./Report";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import { useLocale } from "@/components/LocaleProvider";
 import { useSession } from "@/components/SessionProvider";
@@ -21,8 +17,8 @@ import {
 import { codeFromResponse, isErrorCode, toErrorCode, type ErrorCode } from "@/lib/errors";
 import { addRecentSearch, getLastUser } from "@/lib/recent";
 import { buildSampleAnalysis } from "@/lib/sample-analysis";
-import { getStoredToken, tokenHeaders } from "@/lib/token";
-import { FOCUS_SEARCH_EVENT } from "@/lib/ui-events";
+import { tokenHeaders } from "@/lib/token";
+import { RefreshCw } from "lucide-react";
 import type { UserAnalysis } from "@/lib/github";
 
 type Source = "live" | "cache" | "sample";
@@ -44,7 +40,7 @@ interface Progress {
  *  A rate-limited request falls back to the last cached result plus a banner
  *  carrying the sign-in / token action. No path ends in an empty screen. */
 export default function AnalyzeScreen() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const session = useSession();
@@ -57,12 +53,8 @@ export default function AnalyzeScreen() {
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [errorCode, setErrorCode] = useState<ErrorCode | null>(null);
-  const [excluded, setExcluded] = useState<Set<string>>(new Set());
-  const [exporting, setExporting] = useState(false);
-
   const ranFor = useRef<string | null>(null);
-  const exportRef = useRef<HTMLDivElement>(null);
-
+  const request = useRef<AbortController | null>(null);
   const sample = useMemo(() => buildSampleAnalysis(), []);
 
   const run = useCallback(
@@ -71,7 +63,9 @@ export default function AnalyzeScreen() {
       setLoading(true);
       setErrorCode(null);
       setProgress(null);
-      setExcluded(new Set());
+      request.current?.abort();
+      const controller = new AbortController();
+      request.current = controller;
 
       const isOwnProfile = session.user?.login.toLowerCase() === username.toLowerCase();
 
@@ -96,7 +90,10 @@ export default function AnalyzeScreen() {
         const extensions = getCustomExtensionsRaw();
         if (extensions) params.set("extensions", extensions);
 
-        const res = await fetch(`/api/analyze-stream?${params}`, { headers: tokenHeaders() });
+        const res = await fetch(`/api/analyze-stream?${params}`, {
+          headers: tokenHeaders(),
+          signal: controller.signal,
+        });
         if (!res.ok || !res.body) {
           const payload = await res.json().catch(() => null);
           throw Object.assign(new Error("analyze"), {
@@ -108,8 +105,10 @@ export default function AnalyzeScreen() {
         const decoder = new TextDecoder();
         let buffer = "";
 
+        let received = false;
         for (;;) {
           const { done, value } = await reader.read();
+          if (controller.signal.aborted) return;
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
           const chunks = buffer.split("\n\n");
@@ -136,6 +135,7 @@ export default function AnalyzeScreen() {
             if (event === "progress") {
               setProgress(payload as Progress);
             } else if (event === "complete") {
+              received = true;
               const data = payload as UserAnalysis;
               writeAnalysis(username, data);
               setAnalysis(data);
@@ -150,12 +150,14 @@ export default function AnalyzeScreen() {
             }
           }
         }
+        if (!received) throw new Error("Incomplete response");
       } catch (err: unknown) {
+        if (controller.signal.aborted) return;
         const code = (err as { appCode?: ErrorCode }).appCode ?? toErrorCode(err);
         setErrorCode(code);
         // Quota exhausted: show the most recent numbers we already hold rather
         // than replacing the screen with an error.
-        const fallback = readAny(username);
+        const fallback = isOwnProfile ? null : readAny(username);
         if (fallback) {
           setAnalysis(fallback.data);
           setSource("cache");
@@ -165,86 +167,45 @@ export default function AnalyzeScreen() {
           setSource("sample");
         }
       } finally {
-        setLoading(false);
-        setProgress(null);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          setProgress(null);
+        }
       }
     },
-    [session.user]
+    [session.user],
+  );
+
+  useEffect(
+    () => () => {
+      request.current?.abort();
+      ranFor.current = null;
+    },
+    [],
   );
 
   // Resolve what to show on this visit.
   useEffect(() => {
+    if (session.loading) return;
     if (userParam) {
       if (ranFor.current !== userParam.toLowerCase()) run(userParam);
       return;
     }
-    if (session.loading) return;
+    if (searchParams.has("auth_error")) return;
     const fallback = session.user?.login ?? getLastUser();
     if (fallback) {
       router.replace(`/?user=${encodeURIComponent(fallback)}`);
       return;
     }
+    request.current?.abort();
+    setLoading(false);
     ranFor.current = null;
     setAnalysis(null);
     setSource("sample");
-  }, [userParam, session.loading, session.user, run, router]);
+  }, [userParam, searchParams, session.loading, session.user, run, router]);
 
-  const toggleExclude = useCallback((name: string) => {
-    setExcluded((prev) => {
-      const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
-    });
-  }, []);
-
-  const shown = analysis ?? sample;
-  const isSample = !analysis;
-
-  // Excluding a repository re-derives the language totals it fed into.
-  const { repos, languages, totalBytes } = useMemo(() => {
-    const active = shown.repos.filter((r) => !excluded.has(r.name));
-    const bytesByLang: Record<string, number> = {};
-    let total = 0;
-    for (const repo of active) {
-      for (const [lang, bytes] of Object.entries(repo.languages)) {
-        bytesByLang[lang] = (bytesByLang[lang] ?? 0) + bytes;
-        total += bytes;
-      }
-    }
-    const langs = Object.entries(bytesByLang)
-      .map(([name, bytes]) => ({
-        name,
-        value: total > 0 ? Math.round((bytes / total) * 10000) / 100 : 0,
-        bytes,
-      }))
-      .sort((a, b) => b.bytes - a.bytes);
-    return { repos: active, languages: langs, totalBytes: total };
-  }, [shown, excluded]);
-
-  const exportPng = useCallback(async () => {
-    if (!exportRef.current) return;
-    setExporting(true);
-    try {
-      const { toPng } = await import("html-to-image");
-      const dataUrl = await toPng(exportRef.current, {
-        backgroundColor: document.documentElement.classList.contains("dark")
-          ? "#09090b"
-          : "#fafafa",
-        pixelRatio: 2,
-      });
-      const link = document.createElement("a");
-      link.download = `${shown.user.login}-repo-monitor.png`;
-      link.href = dataUrl;
-      link.click();
-    } catch {
-      // export is a convenience; failing it must not disturb the page
-    } finally {
-      setExporting(false);
-    }
-  }, [shown.user.login]);
-
-  if (loading && !analysis) {
+  const refreshing = analysis && analysis.user.login.toLowerCase() === userParam.toLowerCase();
+  if ((loading && !refreshing) || (userParam && !errorCode && !analysis)) {
     return (
       <div className="space-y-4">
         <ProgressBar progress={progress} label={t("progress.analyzing")} />
@@ -254,8 +215,14 @@ export default function AnalyzeScreen() {
   }
 
   return (
-    <div className="space-y-4">
-      {/* State strip: one row, one message, one action */}
+    <>
+      {searchParams.has("auth_error") && (
+        <p role="alert" className="notice text-danger">
+          {locale === "tr"
+            ? "GitHub oturumu açılamadı. Hesap menüsünden tekrar dene."
+            : "GitHub sign-in failed. Try again from the account menu."}
+        </p>
+      )}
       {errorCode && (
         <ErrorNotice
           code={errorCode}
@@ -263,65 +230,25 @@ export default function AnalyzeScreen() {
           onRetry={userParam ? () => run(userParam, true) : undefined}
         />
       )}
-
-      {!errorCode && source === "cache" && cachedAt && (
-        <div className="rounded-lg border border-hairline bg-panel px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <p className="t-caption text-muted">{t("cache.loaded")}</p>
+      {source === "cache" && cachedAt && (
+        <div className="notice">
+          <span>
+            {locale === "tr" ? "Kayıtlı analiz" : "Cached report"} ·{" "}
+            {new Date(cachedAt).toLocaleString(locale)}
+          </span>
           <button
-            type="button"
-            onClick={() => run(shown.user.login, true)}
+            disabled={loading}
+            onClick={() => run(userParam, true)}
             className="btn btn-ghost btn-sm"
           >
+            <RefreshCw size={14} />
             {t("cache.refresh")}
           </button>
         </div>
       )}
-
-      {isSample && (
-        <div className="rounded-lg border border-accent-line bg-accent-soft px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <p className="t-caption text-accent-text">{t("sample.notice")}</p>
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event(FOCUS_SEARCH_EVENT))}
-            className="btn btn-primary btn-sm"
-          >
-            {t("sample.action")}
-          </button>
-        </div>
-      )}
-
-      {loading && analysis && <ProgressBar progress={progress} label={t("progress.analyzing")} />}
-
-      <div className={isSample ? "sample-dim" : undefined} aria-hidden={isSample || undefined}>
-        <div className="space-y-4">
-          <div ref={exportRef} className="space-y-4">
-            <ProfileSummary
-              analysis={shown}
-              totalBytes={totalBytes}
-              languages={languages}
-              isSample={isSample}
-              onExport={isSample ? undefined : exportPng}
-              exporting={exporting}
-            />
-            <LanguageDna languages={languages} repos={repos} />
-            <MetricGrid repos={repos} totalBytes={totalBytes} />
-          </div>
-
-          <RepoGrid
-            repos={shown.repos}
-            languages={languages}
-            owner={shown.user.login}
-            excluded={excluded}
-            onToggleExclude={toggleExclude}
-            onClearExclusions={() => setExcluded(new Set())}
-            allowExport={!isSample}
-            isSample={isSample}
-          />
-
-          {!isSample && <SecondaryPanels analysis={shown} token={getStoredToken()} />}
-        </div>
-      </div>
-    </div>
+      {loading && <ProgressBar progress={progress} label={t("progress.analyzing")} />}
+      <Report key={analysis?.user.login ?? "preview"} analysis={analysis ?? sample} sample={!analysis} />
+    </>
   );
 }
 

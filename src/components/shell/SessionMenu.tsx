@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import GitHubAvatar from "@/components/GitHubAvatar";
-import LocaleToggle from "@/components/shell/LocaleToggle";
-import ThemeToggle from "@/components/shell/ThemeToggle";
+import { ChevronDown } from "lucide-react";
 import PwaInstallButton from "@/components/shell/PwaInstallButton";
 import { useLocale } from "@/components/LocaleProvider";
 import { useSession } from "@/components/SessionProvider";
@@ -14,7 +13,6 @@ import {
   formatCountdown,
   isAlarming,
   quotaBarClass,
-  quotaDotClass,
   quotaLevel,
   quotaToneClass,
   type RateLimitInfo,
@@ -117,46 +115,26 @@ export default function SessionMenu() {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={t("auth.account")}
-        className={`btn h-9 gap-2 px-2 ${
-          alarm ? "bg-danger-soft border border-danger/40 text-danger" : "btn-ghost"
-        }`}
+        className="btn account"
+        title={info ? t("quota.label") + " · " + info.remaining + "/" + info.limit : t("auth.account")}
       >
-        {info && (
-          <span className="flex items-center gap-1.5">
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${alarm ? "bg-danger" : quotaDotClass(level)}`}
-            />
-            {/* A quota in alarm is the one number worth header space on a phone. */}
-            <span
-              className={`t-caption tnum ${
-                alarm ? "inline" : `hidden sm:inline ${quotaToneClass(level)}`
-              }`}
-            >
-              {info.remaining}/{info.limit}
-            </span>
-          </span>
-        )}
-        {loading ? (
-          <span className="skeleton h-5 w-5 rounded-full" />
-        ) : user ? (
-          <GitHubAvatar
-            src={user.avatarUrl}
-            alt={user.login}
-            identity={user.login}
-            width={22}
-            height={22}
-            className="rounded-full"
-          />
+        {user ? (
+          <GitHubAvatar src={user.avatarUrl} alt="" width={22} height={22} className="rounded-full" />
         ) : (
-          <span className="t-caption font-medium">{t("auth.signIn")}</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden>
+            <path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.24c-3.35.72-4.05-1.43-4.05-1.43-.55-1.39-1.34-1.76-1.34-1.76-1.1-.75.08-.74.08-.74 1.21.09 1.85 1.25 1.85 1.25 1.08 1.84 2.82 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.34-5.47-5.95 0-1.31.47-2.39 1.24-3.23-.13-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.24a11.6 11.6 0 0 1 6 0c2.29-1.56 3.3-1.24 3.3-1.24.66 1.66.25 2.88.12 3.18a4.64 4.64 0 0 1 1.24 3.23c0 4.62-2.81 5.64-5.48 5.94.43.37.82 1.1.82 2.23v3.31c0 .32.22.69.83.58A12 12 0 0 0 12 .5Z" />
+          </svg>
         )}
+        <span className="truncate">{user?.login ?? (loading ? "GitHub" : t("auth.signIn"))}</span>
+        <ChevronDown size={14} />
+        {exhausted && <i className="quota-warning" />}
       </button>
 
       {open && (
         <div
           role="dialog"
           aria-label={t("auth.account")}
-          className="pop absolute right-0 top-[calc(100%+8px)] w-[19rem] max-w-[calc(100vw-2rem)] p-3 z-50"
+          className="pop absolute right-0 top-[calc(100%+8px)] w-[21rem] max-h-[75dvh] overflow-y-auto max-w-[calc(100vw-2rem)] p-4 z-50"
         >
           {/* Identity */}
           <div className="flex items-center gap-2.5">
@@ -273,7 +251,13 @@ export default function SessionMenu() {
                         className="p-1 rounded text-faint hover:text-danger transition-colors"
                         aria-label={t("token.clear")}
                       >
-                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                        <svg
+                          className="w-3.5 h-3.5"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth={2}
+                          stroke="currentColor"
+                        >
                           <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
                       </button>
@@ -284,9 +268,23 @@ export default function SessionMenu() {
                       className="p-1 rounded text-faint hover:text-fg transition-colors"
                       aria-label={t("token.toggleVisibility")}
                     >
-                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.04 12.32a1 1 0 010-.64C3.42 7.51 7.36 4.5 12 4.5s8.57 3.01 9.96 7.18a1 1 0 010 .64C20.58 16.49 16.64 19.5 12 19.5s-8.57-3.01-9.96-7.18z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <svg
+                        className="w-3.5 h-3.5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={1.8}
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M2.04 12.32a1 1 0 010-.64C3.42 7.51 7.36 4.5 12 4.5s8.57 3.01 9.96 7.18a1 1 0 010 .64C20.58 16.49 16.64 19.5 12 19.5s-8.57-3.01-9.96-7.18z"
+                        />
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                        />
                       </svg>
                     </button>
                   </div>
@@ -296,11 +294,6 @@ export default function SessionMenu() {
             )}
           </div>
 
-          {/* Preferences — visible here only where the header cannot hold them */}
-          <div className="mt-3 pt-3 border-t border-hairline flex items-center gap-2 sm:hidden">
-            <LocaleToggle />
-            <ThemeToggle />
-          </div>
           <PwaInstallButton />
         </div>
       )}

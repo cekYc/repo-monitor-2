@@ -8,12 +8,13 @@ import type {
 
 /** Sample analysis used for the very first visit.
  *
- *  The opening screen must show the real layout, not a form: this fills every
- *  module with plausible, self-consistent numbers and costs zero API quota.
- *  All dates are fixed so server and client render identically.
- *
- *  Never presented as real data — the Analyze screen marks it as a sample and
- *  offers exactly one action. */
+ *  Fixed dates keep the preview identical on server and client. */
+export const SAMPLE_DATE = "2026-09-12";
+
+// Daily counts, newest first, summing to each repo's monthly total.
+const activity: Record<string, number[]> = {"atlas-ui":[4,2,1,4,6,2,0,1,2,0,0,3,1,0,2,4,1,0,2,1,0,0,1,2,3,1,0,0,2,1],
+"rust-diffs":[2,1,0,1,3,1,1,0,2,1,0,2,1,0,0,3,0,0,2,1,0,0,0,1,2,1,0,1,1,0],
+"pulse-collector":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,1,0,0,1,0,1,3,1,0,1,1,3,2,1]};
 
 interface RepoSeed {
   name: string;
@@ -76,7 +77,7 @@ const SEEDS: RepoSeed[] = [
     forks: 12,
     languages: { Rust: 264_000, Shell: 6_400 },
     created: "2024-11-02T07:44:00Z",
-    pushed: "2026-09-05T19:17:00Z",
+    pushed: "2026-09-12T18:05:00Z",
     commits: 512,
     commitsLastMonth: 27,
     activeDays: 141,
@@ -127,6 +128,10 @@ function buildRepo(seed: RepoSeed): RepoInfo {
     )
   );
 
+  const commitsByDate: Record<string, number> = {};
+  activity[seed.name]?.forEach((count, i) => {
+    if (count) commitsByDate[new Date(Date.parse(SAMPLE_DATE) - i * 86400000).toISOString().slice(0, 10)] = count;
+  });
   return {
     name: seed.name,
     description: seed.description,
@@ -146,6 +151,7 @@ function buildRepo(seed: RepoSeed): RepoInfo {
       totalDurationDays,
       developmentDensity: Math.round((seed.activeDays / totalDurationDays) * 100) / 100,
       commitDates: [],
+      commitsByDate,
       projectScore: seed.score,
       totalCommits: seed.commits,
       commitsLastMonth: seed.commitsLastMonth,
@@ -183,10 +189,10 @@ export function buildSampleAnalysis(): UserAnalysis {
   return {
     user: {
       login: "octo-sample",
-      name: "Sample Developer",
-      avatar_url: "",
+      name: "Ada Yılmaz",
+      avatar_url: "/demo.svg",
       html_url: "https://github.com/",
-      bio: "Placeholder profile — search for a real GitHub user to replace it.",
+      bio: null,
       public_repos: repos.length,
       followers: 1_248,
       following: 96,
@@ -614,4 +620,3 @@ export function buildSampleDailyActivity(): UserDailyActivityResponse {
     source: "sample",
   };
 }
-

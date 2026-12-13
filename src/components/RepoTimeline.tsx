@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useRef, useCallback } from "react";
 import { useLocale } from "@/components/LocaleProvider";
-import { formatDate } from "@/lib/utils";
+import useFormat from "./useFormat";
 import type { RepoInfo } from "@/lib/github";
 import { getRepoActivityDate, getRepoActivityTimestamp } from "@/lib/repo-activity";
 
@@ -21,7 +21,7 @@ interface Row {
 
 const ROW_H = 28;
 const LABEL_W = 128;
-const TICK_COUNT = 8;
+const TICK_COUNT = 7;
 
 function tickAlignClass(index: number, count: number): string {
   if (index === 0) return "translate-x-0";
@@ -31,6 +31,7 @@ function tickAlignClass(index: number, count: number): string {
 
 export default function RepoTimeline({ repos }: RepoTimelineProps) {
   const { t } = useLocale();
+  const {date:formatDate} = useFormat();
   const [hovered, setHovered] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -128,7 +129,7 @@ export default function RepoTimeline({ repos }: RepoTimelineProps) {
           {ticks.map((tk, i) => (
             <span
               key={i}
-              className={`absolute -top-0.5 text-[11px] text-faint tnum whitespace-nowrap ${tickAlignClass(i, TICK_COUNT)}`}
+              className={`timeline-label absolute -top-0.5 text-[11px] text-faint tnum whitespace-nowrap ${tickAlignClass(i, TICK_COUNT)}`}
               style={{ left: `${pct(tk)}%` }}
             >
               {formatDate(new Date(tk).toISOString())}
@@ -181,7 +182,7 @@ export default function RepoTimeline({ repos }: RepoTimelineProps) {
                 ) : (
                   <>
                     <div
-                      className="absolute top-1/2 -translate-y-1/2 h-1.5 rounded-full bg-accent-soft/30"
+                      className="absolute top-1/2 -translate-y-1/2 h-1.5 rounded-full bg-accent-line"
                       style={{ left: `${left}%`, width: `${Math.max(right - left, 0.5)}%` }}
                     />
                     {r.commitDates.map((ts, idx) => (
@@ -210,13 +211,13 @@ export default function RepoTimeline({ repos }: RepoTimelineProps) {
       </div>
 
       {/* Legend */}
-      <div className="flex items-center gap-4 mt-3 pt-3 border-t border-hairline text-xs text-faint">
+      <div className="flex flex-wrap items-center gap-4 mt-3 pt-3 border-t border-hairline text-xs text-faint">
         <span className="inline-flex items-center gap-1.5">
           <span className="w-1 h-2.5 rounded-[1px] bg-accent inline-block" />
           {t("timeline.activeDays")}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-3 h-1.5 rounded-full bg-accent-soft/30 inline-block" />
+          <span className="w-3 h-1.5 rounded-full bg-accent-line inline-block" />
           {t("timeline.totalDuration")}
         </span>
         <span className="text-faint">{t("timeline.noChange")}</span>

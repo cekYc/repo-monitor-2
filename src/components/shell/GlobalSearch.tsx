@@ -1,195 +1,179 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import GitHubAvatar from "@/components/GitHubAvatar";
+import { ArrowRight, CornerDownLeft, History, Search, X } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
 import { getRecentSearches, type RecentSearch } from "@/lib/recent";
 import { parseTarget, targetHref, targetLabel } from "@/lib/target";
 import { FOCUS_SEARCH_EVENT } from "@/lib/ui-events";
 
-/** The app's only search field.
- *
- *  It accepts a user, an org, an `owner/repo` or a pasted github.com URL and
- *  routes to the right page. No screen is allowed to grow a second search box;
- *  section-level filters are filters, not search. */
-export default function GlobalSearch({ className = "" }: { className?: string }) {
-  const { t } = useLocale();
+export default function GlobalSearch({ home }: { home: boolean }) {
+  const { t, locale } = useLocale();
+  const tr = locale === "tr";
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState<RecentSearch[]>([]);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const target = parseTarget(query);
 
-  // History is read when the dropdown is about to be shown, so it is always
-  // current and nothing has to load on mount.
-  const target = useMemo(() => parseTarget(query), [query]);
+  function focus() {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+    input.current?.focus();
+    input.current?.scrollIntoView({ block: "nearest" });
+    setRecent(getRecentSearches());
+    setOpen(true);
+  }
 
-  const go = useCallback(
-    (raw: string) => {
-      const parsed = parseTarget(raw);
-      if (!parsed) return;
-      setOpen(false);
-      setQuery("");
-      inputRef.current?.blur();
-      router.push(targetHref(parsed));
-    },
-    [router]
-  );
+  function go(raw: string) {
+    const parsed = parseTarget(raw);
+    if (!parsed) return focus();
+    setOpen(false);
+    setQuery("");
+    input.current?.blur();
+    dialog.current?.close();
+    window.scrollTo({ top: 0, behavior: "instant" });
+    router.push(targetHref(parsed));
+  }
 
-  // "/" and Cmd/Ctrl-K focus the field from anywhere that is not a text input.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const el = document.activeElement;
       const typing =
-        el instanceof HTMLInputElement ||
-        el instanceof HTMLTextAreaElement ||
-        (el instanceof HTMLElement && el.isContentEditable);
-      const shortcut = (e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing);
-      if (!shortcut) return;
-      e.preventDefault();
-      inputRef.current?.focus();
-      setRecent(getRecentSearches());
-      setOpen(true);
+        e.target instanceof HTMLElement &&
+        (e.target.matches("input,textarea,select") || e.target.isContentEditable);
+      if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
+        e.preventDefault();
+        focus();
+      }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener(FOCUS_SEARCH_EVENT, focus);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(FOCUS_SEARCH_EVENT, focus);
+    };
   }, []);
 
-  useEffect(() => {
-    const handler = () => {
-      inputRef.current?.focus();
-      setRecent(getRecentSearches());
-      setOpen(true);
-    };
-    window.addEventListener(FOCUS_SEARCH_EVENT, handler);
-    return () => window.removeEventListener(FOCUS_SEARCH_EVENT, handler);
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, [open]);
-
-  const showRecent = !query.trim() && recent.length > 0;
-
-  return (
-    <div ref={wrapRef} className={`relative ${className}`}>
+  const search = (
+    <div
+      className="finder"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <form
+        role="search"
         onSubmit={(e) => {
           e.preventDefault();
           go(query);
         }}
       >
-        <div className="flex items-center gap-2 h-9 px-2.5 rounded-lg border border-hairline bg-surface focus-within:border-accent transition-colors">
-          <svg
-            className="w-4 h-4 text-faint shrink-0"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={1.8}
-            stroke="currentColor"
+        <Search size={20} />
+        <input
+          ref={input}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => {
+            setRecent(getRecentSearches());
+            setOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setOpen(false);
+              input.current?.blur();
+            }
+          }}
+          placeholder={tr ? "Kullanıcı, repo veya URL" : "User, repo or URL"}
+          aria-label={t("search.placeholder")}
+          autoComplete="off"
+          spellCheck={false}
+        />
+        {query ? (
+          <button
+            type="button"
+            className="tool"
+            onClick={() => {
+              setQuery("");
+              focus();
+            }}
+            aria-label={tr ? "Temizle" : "Clear"}
           >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.2-5.2m0 0A7.5 7.5 0 105.2 5.2a7.5 7.5 0 0010.6 10.6z" />
-          </svg>
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setOpen(true);
-            }}
-            onFocus={() => {
-              setRecent(getRecentSearches());
-              setOpen(true);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                setOpen(false);
-                inputRef.current?.blur();
-              }
-            }}
-            placeholder={t("search.placeholder")}
-            aria-label={t("search.placeholder")}
-            autoComplete="off"
-            spellCheck={false}
-            className="flex-1 bg-transparent outline-none t-small text-fg placeholder:text-faint min-w-0"
-          />
-          <kbd className="hidden lg:inline-flex items-center h-5 px-1.5 rounded border border-hairline bg-panel t-caption text-faint font-sans">
-            /
-          </kbd>
-        </div>
+            <X size={16} />
+          </button>
+        ) : (
+          <kbd>/</kbd>
+        )}
+        <button className="btn btn-primary">
+          {tr ? "Analiz et" : "Analyze"} <ArrowRight size={17} />
+        </button>
       </form>
-
-      {open && (query.trim() || showRecent) && (
-        <div className="pop absolute left-0 right-0 top-[calc(100%+6px)] p-1.5 z-50 max-h-[60vh] overflow-y-auto">
-          {query.trim() &&
-            (target ? (
-              <button
-                type="button"
-                onClick={() => go(query)}
-                className="w-full flex items-center gap-2.5 px-2 py-2 rounded-md hover:bg-panel transition-colors text-left cursor-pointer"
-              >
-                <span className="w-6 h-6 rounded-md bg-accent-soft text-accent-text grid place-items-center shrink-0">
-                  {target.kind === "repo" ? (
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 5.5A2.5 2.5 0 016.5 3H18a1 1 0 011 1v16a1 1 0 01-1 1H6.5A2.5 2.5 0 014 18.5v-13zM4 18.5A2.5 2.5 0 016.5 16H19" />
-                    </svg>
-                  ) : (
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.1a7.5 7.5 0 0115 0v.4H4.5v-.4z" />
-                    </svg>
-                  )}
+      {open && (
+        <div className="pop suggestions">
+          {query.trim() ? (
+            target ? (
+              <button onClick={() => go(query)}>
+                <strong className="truncate">{targetLabel(target)}</strong>
+                <span className="ml-auto text-faint">
+                  {target.kind === "repo" ? t("search.asRepo") : t("search.asUser")}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block t-small text-fg font-medium truncate font-mono">
-                    {targetLabel(target)}
-                  </span>
-                  <span className="block t-caption text-faint">
-                    {target.kind === "repo" ? t("search.asRepo") : t("search.asUser")}
-                  </span>
-                </span>
-                <span className="t-caption text-faint shrink-0">↵</span>
+                <CornerDownLeft size={15} />
               </button>
             ) : (
-              <p className="px-2 py-2.5 t-caption text-faint">{t("search.invalid")}</p>
-            ))}
-
-          {showRecent && (
+              <p>{t("search.invalid")}</p>
+            )
+          ) : recent.length ? (
             <>
-              <p className="px-2 pt-1.5 pb-1 t-micro text-faint">{t("search.recent")}</p>
+              <p>{t("search.recent")}</p>
               {recent.map((r) => (
-                <button
-                  key={r.username}
-                  type="button"
-                  onClick={() => go(r.username)}
-                  className="w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md hover:bg-panel transition-colors text-left cursor-pointer"
-                >
-                  {r.avatarUrl ? (
-                    <GitHubAvatar
-                      src={r.avatarUrl}
-                      alt=""
-                      identity={r.username}
-                      width={22}
-                      height={22}
-                      className="rounded-full shrink-0"
-                    />
-                  ) : (
-                    <span className="w-[22px] h-[22px] rounded-full bg-panel grid place-items-center t-caption text-faint shrink-0">
-                      {r.username[0]?.toUpperCase()}
-                    </span>
-                  )}
-                  <span className="t-small text-fg truncate">{r.username}</span>
+                <button key={r.username} onClick={() => go(r.username)}>
+                  <History size={15} />
+                  {r.username}
                 </button>
               ))}
             </>
+          ) : (
+            <p>
+              {tr
+                ? "Kullanıcı, organizasyon veya sahip/repo yaz. GitHub bağlantısı da yapıştırabilirsin."
+                : "Enter a user, organization or owner/repo, or paste a GitHub link."}
+            </p>
           )}
         </div>
       )}
     </div>
+  );
+
+  if (!home)
+    return (
+      <dialog
+        className="search-dialog"
+        ref={dialog}
+        aria-label={t("search.placeholder")}
+        onClick={(e) => {
+          if (e.target === dialog.current) dialog.current.close();
+        }}
+      >
+        {search}
+      </dialog>
+    );
+
+  return (
+    <section className="sunset">
+      <h1>
+        {tr ? "GitHub’ı keşfet" : "Explore GitHub"}
+        <span className="spark" aria-hidden />
+      </h1>
+      <p>
+        {tr
+          ? "Profil, organizasyon ve repoları tek bakışta analiz et."
+          : "Analyze profiles, organizations and repositories at a glance."}
+      </p>
+      {search}
+    </section>
   );
 }

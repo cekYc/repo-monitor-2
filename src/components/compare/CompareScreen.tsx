@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import EmptyState from "@/components/ui/EmptyState";
+import { ArrowLeftRight, ChartNoAxesCombined } from "lucide-react";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import UserCompare from "@/components/UserCompare";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -15,7 +15,7 @@ import type { UserAnalysis } from "@/lib/github";
 /** A vs B. The action stays disabled until both sides are named — there is no
  *  half comparison to render, so the button never pretends otherwise. */
 export default function CompareScreen() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -30,11 +30,9 @@ export default function CompareScreen() {
   // Side A defaults to the last profile the visitor looked at, so the common
   // case is "compare me with someone" in one keystroke.
   useEffect(() => {
-    if (!a) {
-      const last = getLastUser();
-      if (last) setA(last);
-    }
-  }, [a]);
+    const last = getLastUser();
+    if (last) setA((current) => current || last);
+  }, []);
 
   const fetchUser = async (login: string): Promise<UserAnalysis> => {
     const res = await fetch(`/api/analyze?username=${encodeURIComponent(login)}`, {
@@ -51,14 +49,17 @@ export default function CompareScreen() {
 
   const run = useCallback(
     async (left: string, right: string) => {
+      left = left.trim().replace(/^@/, "");
+      right = right.trim().replace(/^@/, "");
       if (!left.trim() || !right.trim()) return;
+      autoRan.current = true;
       setLoading(true);
       setErrorCode(null);
       setUserA(null);
       setUserB(null);
       router.replace(
         `/compare?a=${encodeURIComponent(left.trim())}&b=${encodeURIComponent(right.trim())}`,
-        { scroll: false }
+        { scroll: false },
       );
       try {
         const [ra, rb] = await Promise.all([fetchUser(left.trim()), fetchUser(right.trim())]);
@@ -70,7 +71,7 @@ export default function CompareScreen() {
         setLoading(false);
       }
     },
-    [router]
+    [router],
   );
 
   // A shared /compare?a=…&b=… link runs itself.
@@ -78,7 +79,6 @@ export default function CompareScreen() {
     const qa = searchParams.get("a");
     const qb = searchParams.get("b");
     if (!autoRan.current && qa && qb) {
-      autoRan.current = true;
       run(qa, qb);
     }
   }, [searchParams, run]);
@@ -87,47 +87,65 @@ export default function CompareScreen() {
 
   return (
     <div className="space-y-4">
-      <div className="card p-4 md:p-5">
-        <h1 className="t-title text-fg">{t("compare.pageTitle")}</h1>
-        <p className="t-caption text-faint mt-0.5">{t("compare.pageHint")}</p>
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            run(a, b);
-          }}
-          className="grid sm:grid-cols-[1fr_auto_1fr_auto] gap-2 items-center mt-4"
-        >
-          <label className="min-w-0">
-            <span className="sr-only">{t("compare.sideA")}</span>
+      <div className="sunset short">
+        <h1>{t("compare.pageTitle")}</h1>
+        <p>
+          {locale === "tr"
+            ? "Kod, diller ve topluluk istatistiklerini yan yana incele."
+            : "See code, languages and community stats side by side."}
+        </p>
+      </div>
+      <form
+        className="card compare-input"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(a, b);
+        }}
+      >
+        <label>
+          {t("compare.sideA")}
+          <span>
+            <b>@</b>
             <input
               value={a}
               onChange={(e) => setA(e.target.value)}
-              placeholder={t("compare.sideA")}
               autoComplete="off"
               spellCheck={false}
-              className="field font-mono"
+              placeholder="octocat"
             />
-          </label>
-          <span className="hidden sm:block t-caption text-faint text-center px-1">vs</span>
-          <label className="min-w-0">
-            <span className="sr-only">{t("compare.sideB")}</span>
+          </span>
+        </label>
+        <button
+          type="button"
+          className="tool"
+          title={locale === "tr" ? "Yer değiştir" : "Swap"}
+          aria-label={locale === "tr" ? "Yer değiştir" : "Swap"}
+          disabled={loading}
+          onClick={() => {
+            setA(b);
+            setB(a);
+          }}
+        >
+          <ArrowLeftRight size={18} />
+        </button>
+        <label>
+          {t("compare.sideB")}
+          <span>
+            <b>@</b>
             <input
               value={b}
               onChange={(e) => setB(e.target.value)}
-              placeholder={t("compare.sideB")}
               autoComplete="off"
               spellCheck={false}
-              className="field font-mono"
+              placeholder="torvalds"
             />
-          </label>
-          <button type="submit" disabled={!ready || loading} className="btn btn-primary">
-            {loading ? t("compare.running") : t("compare.run")}
-          </button>
-        </form>
-
-        {!ready && <p className="t-caption text-faint mt-2">{t("compare.needBoth")}</p>}
-      </div>
+          </span>
+        </label>
+        <button type="submit" disabled={!ready || loading} className="btn btn-primary">
+          <ChartNoAxesCombined size={17} />
+          {loading ? t("compare.running") : t("compare.run")}
+        </button>
+      </form>
 
       {errorCode && <ErrorNotice code={errorCode} onRetry={() => run(a, b)} />}
 
@@ -136,10 +154,6 @@ export default function CompareScreen() {
           <Skeleton className="h-28 rounded-card" />
           <Skeleton className="h-64 rounded-card" />
         </div>
-      )}
-
-      {!loading && !errorCode && !userA && (
-        <EmptyState title={t("compare.emptyTitle")} body={t("compare.emptyBody")} />
       )}
 
       {userA && userB && <UserCompare userA={userA} userB={userB} />}

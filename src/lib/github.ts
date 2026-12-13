@@ -11,6 +11,8 @@ export interface RepoAdvancedMetrics {
   totalDurationDays: number;
   developmentDensity: number; // activeDays / totalDurationDays
   commitDates: string[]; // array of ISO dates or YYYY-MM-DD
+  /** Daily counts in the same recent sample, before deduplicating active days. */
+  commitsByDate?: Record<string, number>;
   projectScore: number;
   totalCommits: number;
   commitsLastMonth: number;
@@ -230,6 +232,7 @@ export async function fetchUserAnalysis(
 
           const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
           const datesSet = new Set<string>();
+          const commitsByDate: Record<string, number> = {};
           const normalizedUsername = username.toLowerCase();
           const repoCreatedDay = repo.created_at ? repo.created_at.slice(0, 10) : "";
           let userCommitsInSample = 0;
@@ -259,6 +262,7 @@ export async function fetchUserAnalysis(
             if (dateStr) {
               if (!lastMaintenance) lastMaintenance = dateStr;
               datesSet.add(commitDay); // YYYY-MM-DD
+              commitsByDate[commitDay] = (commitsByDate[commitDay] ?? 0) + 1;
               commitDates.push(dateStr);
               if (new Date(dateStr).getTime() >= thirtyDaysAgo) {
                 commitsLastMonth++;
@@ -294,6 +298,7 @@ export async function fetchUserAnalysis(
             totalDurationDays,
             developmentDensity,
             commitDates,
+            commitsByDate,
             projectScore: 0, // Will be calculated after all repos are fetched
             totalCommits,
             commitsLastMonth,

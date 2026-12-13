@@ -1,4 +1,5 @@
 "use client";
+import { tokenHeaders } from "@/lib/token";
 
 import { useState, useCallback, useEffect } from "react";
 import { useLocale } from "@/components/LocaleProvider";
@@ -27,7 +28,6 @@ interface ScanResult {
 
 interface CustomExtensionScannerProps {
   username: string;
-  token: string;
 }
 
 const STORAGE_KEY = "repo-monitor-custom-extensions";
@@ -47,8 +47,8 @@ function saveExtensions(exts: CustomExtension[]) {
   } catch {/* ignore */}
 }
 
-export default function CustomExtensionScanner({ username, token }: CustomExtensionScannerProps) {
-  const { t } = useLocale();
+export default function CustomExtensionScanner({ username }: CustomExtensionScannerProps) {
+  const { t, locale } = useLocale();
   const [extensions, setExtensions] = useState<CustomExtension[]>([]);
   const [newExt, setNewExt] = useState("");
   const [newLang, setNewLang] = useState("");
@@ -97,9 +97,8 @@ export default function CustomExtensionScanner({ username, token }: CustomExtens
         username,
         extensions: JSON.stringify(extensions),
       });
-      if (token) params.set("token", token);
 
-      const res = await fetch(`/api/scan-extensions?${params}`);
+      const res = await fetch(`/api/scan-extensions?${params}`, { headers:tokenHeaders() });
       if (!res.ok) {
         const errData = await res.json();
         throw new Error(errData.error || "Error");
@@ -111,14 +110,14 @@ export default function CustomExtensionScanner({ username, token }: CustomExtens
     } finally {
       setScanning(false);
     }
-  }, [username, token, extensions]);
+  }, [username, extensions]);
 
   return (
     <div className="bg-surface rounded-2xl border border-hairline overflow-hidden">
       {/* Header */}
       <button
         onClick={() => setExpanded((v) => !v)}
-        className="w-full px-5 py-4 flex items-center justify-between cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
+        className="w-full px-5 py-4 flex items-center justify-between cursor-pointer hover:bg-panel transition-colors"
       >
         <div className="flex items-center gap-3">
           <span className="text-[15px] font-medium text-fg">
@@ -131,7 +130,7 @@ export default function CustomExtensionScanner({ username, token }: CustomExtens
           )}
         </div>
         <svg
-          className={`w-5 h-5 text-gray-400 transition-transform ${expanded ? "rotate-180" : ""}`}
+          className={`w-5 h-5 text-faint transition-transform ${expanded ? "rotate-180" : ""}`}
           fill="none" viewBox="0 0 24 24" stroke="currentColor"
         >
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -149,31 +148,31 @@ export default function CustomExtensionScanner({ username, token }: CustomExtens
           <div className="flex flex-wrap gap-2 items-end">
             <div className="flex-1 min-w-24">
               <label className="text-xs text-muted mb-1 block">
-                Extension
+                {locale==="tr"?"Uzantı":"Extension"}
               </label>
               <input
                 type="text"
                 value={newExt}
                 onChange={(e) => setNewExt(e.target.value)}
                 placeholder={t("extensions.extPlaceholder")}
-                className="w-full px-3 py-2 rounded-lg border border-hairline bg-panel text-sm text-fg outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 rounded-lg border border-hairline bg-panel text-sm text-fg outline-none focus:ring-2 focus:ring-accent"
               />
             </div>
             <div className="flex-1 min-w-28">
               <label className="text-xs text-muted mb-1 block">
-                Language
+                {t("stats.table.lang")}
               </label>
               <input
                 type="text"
                 value={newLang}
                 onChange={(e) => setNewLang(e.target.value)}
                 placeholder={t("extensions.langPlaceholder")}
-                className="w-full px-3 py-2 rounded-lg border border-hairline bg-panel text-sm text-fg outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 rounded-lg border border-hairline bg-panel text-sm text-fg outline-none focus:ring-2 focus:ring-accent"
               />
             </div>
             <div className="w-20">
               <label className="text-xs text-muted mb-1 block">
-                Color
+                {locale==="tr"?"Renk":"Color"}
               </label>
               <input
                 type="color"
@@ -185,7 +184,7 @@ export default function CustomExtensionScanner({ username, token }: CustomExtens
             <button
               onClick={addExtension}
               disabled={!newExt.trim() || !newLang.trim()}
-              className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 transition-colors disabled:opacity-40 cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-accent text-white text-sm font-medium hover:bg-accent-hover transition-colors disabled:opacity-40 cursor-pointer"
             >
               {t("extensions.addExt")}
             </button>
@@ -209,7 +208,7 @@ export default function CustomExtensionScanner({ username, token }: CustomExtens
                   <span className="text-xs text-gray-500">→ {ext.lang}</span>
                   <button
                     onClick={() => removeExtension(ext.ext)}
-                    className="text-gray-400 hover:text-red-500 transition-colors cursor-pointer"
+                    className="text-faint hover:text-red-500 transition-colors cursor-pointer"
                     title={t("extensions.remove")}
                   >
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -226,7 +225,7 @@ export default function CustomExtensionScanner({ username, token }: CustomExtens
             <button
               onClick={handleScan}
               disabled={scanning}
-              className="w-full py-2.5 rounded-lg bg-linear-to-r from-indigo-600 to-purple-600 text-white text-sm font-semibold hover:from-indigo-700 hover:to-purple-700 transition-all disabled:opacity-60 cursor-pointer"
+              className="w-full py-2.5 rounded-lg bg-accent text-white text-sm font-semibold hover:bg-accent-hover transition-all disabled:opacity-60 cursor-pointer"
             >
               {scanning ? (
                 <span className="flex items-center justify-center gap-2">
@@ -237,7 +236,7 @@ export default function CustomExtensionScanner({ username, token }: CustomExtens
                   {t("extensions.scanning")}
                 </span>
               ) : (
-                `🔍 ${t("extensions.scan")}`
+                t("extensions.scan")
               )}
             </button>
           )}
@@ -250,7 +249,7 @@ export default function CustomExtensionScanner({ username, token }: CustomExtens
               </h3>
 
               {results.extensions.length === 0 && (
-                <p className="text-sm text-gray-400 text-center py-3">
+                <p className="text-sm text-faint text-center py-3">
                   {t("extensions.noResults")}
                 </p>
               )}
@@ -297,14 +296,14 @@ export default function CustomExtensionScanner({ username, token }: CustomExtens
                           key={i}
                           className="py-1 flex items-center gap-2 text-xs"
                         >
-                          <span className="text-gray-400 font-mono">{f.repo}/</span>
+                          <span className="text-faint font-mono">{f.repo}/</span>
                           <span className="text-muted font-mono truncate">
                             {f.path}
                           </span>
                         </div>
                       ))}
                       {ext.totalFiles > ext.files.length && (
-                        <p className="text-xs text-gray-400 py-1">
+                        <p className="text-xs text-faint py-1">
                           +{ext.totalFiles - ext.files.length} more...
                         </p>
                       )}

@@ -1,4 +1,5 @@
 "use client";
+import { tokenHeaders } from "@/lib/token";
 
 import { useState, useEffect, useCallback } from "react";
 import { useLocale } from "@/components/LocaleProvider";
@@ -14,10 +15,9 @@ interface Suggestion {
 
 interface RepoSuggestionsProps {
   topLanguages: string[];
-  token: string;
 }
 
-export default function RepoSuggestions({ topLanguages, token }: RepoSuggestionsProps) {
+export default function RepoSuggestions({ topLanguages }: RepoSuggestionsProps) {
   const { t } = useLocale();
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [loading, setLoading] = useState(false);
@@ -30,8 +30,7 @@ export default function RepoSuggestions({ topLanguages, token }: RepoSuggestions
       const params = new URLSearchParams({
         languages: topLanguages.slice(0, 3).join(","),
       });
-      if (token) params.set("token", token);
-      const res = await fetch(`/api/suggestions?${params}`);
+      const res = await fetch(`/api/suggestions?${params}`, { headers:tokenHeaders() });
       if (res.ok) {
         const data = await res.json();
         setSuggestions(data.suggestions || []);
@@ -42,7 +41,7 @@ export default function RepoSuggestions({ topLanguages, token }: RepoSuggestions
       setLoading(false);
       setLoaded(true);
     }
-  }, [topLanguages, token]);
+  }, [topLanguages]);
 
   useEffect(() => {
     if (!loaded && topLanguages.length > 0) {
@@ -64,7 +63,7 @@ export default function RepoSuggestions({ topLanguages, token }: RepoSuggestions
 
       {loading && (
         <div className="text-center py-6">
-          <div className="inline-flex items-center gap-2 text-gray-400 text-sm">
+          <div className="inline-flex items-center gap-2 text-faint text-sm">
             <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
@@ -75,7 +74,7 @@ export default function RepoSuggestions({ topLanguages, token }: RepoSuggestions
       )}
 
       {!loading && suggestions.length === 0 && (
-        <p className="text-gray-400 text-sm text-center py-4">{t("suggestions.empty")}</p>
+        <p className="text-faint text-sm text-center py-4">{t("suggestions.empty")}</p>
       )}
 
       {suggestions.length > 0 && (
@@ -86,10 +85,10 @@ export default function RepoSuggestions({ topLanguages, token }: RepoSuggestions
               href={repo.html_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="block bg-panel rounded-xl p-4 border border-hairline hover:border-indigo-200 dark:hover:border-indigo-800 transition-colors group"
+              className="block bg-panel rounded-xl p-4 border border-hairline hover:border-accent-line transition-colors group"
             >
               <div className="flex items-start justify-between gap-2 mb-2">
-                <h3 className="text-sm font-bold text-indigo-600 dark:text-indigo-400 group-hover:underline truncate">
+                <h3 className="text-sm font-bold text-accent-text group-hover:underline truncate">
                   {repo.name}
                 </h3>
                 {repo.language && (
@@ -103,7 +102,7 @@ export default function RepoSuggestions({ topLanguages, token }: RepoSuggestions
                   {repo.description}
                 </p>
               )}
-              <div className="flex items-center gap-3 text-xs text-gray-400">
+              <div className="flex items-center gap-3 text-xs text-faint">
                 <span>⭐ {repo.stargazers_count.toLocaleString()} {t("suggestions.star")}</span>
                 <span>🍴 {repo.forks_count.toLocaleString()}</span>
               </div>

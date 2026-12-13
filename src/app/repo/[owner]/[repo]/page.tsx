@@ -4,7 +4,7 @@ import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import ErrorNotice from "@/components/ui/ErrorNotice";
 import RepoDeepDive from "@/components/RepoDeepDive";
-import WatchButton from "@/components/WatchButton";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useLocale } from "@/components/LocaleProvider";
 import { codeFromResponse, toErrorCode, type ErrorCode } from "@/lib/errors";
@@ -55,20 +55,20 @@ export default function RepoDetailPage({
             href={`/?user=${encodeURIComponent(owner)}`}
             className="hover:text-fg transition-colors font-mono truncate"
           >
-            {owner}
+            <ArrowLeft size={14} className="inline mr-2"/>{owner}
           </Link>
           <span aria-hidden>/</span>
           <span className="text-fg font-mono truncate">{repo}</span>
         </div>
         <div className="flex items-center gap-2">
-          <WatchButton type="repo" label={`${owner}/${repo}`} size="sm" />
+
           <a
             href={`https://github.com/${owner}/${repo}`}
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-ghost btn-sm"
           >
-            {t("action.openOnGithub")}
+            {t("action.openOnGithub")}<ArrowUpRight size={14}/>
           </a>
         </div>
       </nav>
@@ -87,7 +87,7 @@ export default function RepoDetailPage({
 
       {errorCode && !loading && <ErrorNotice code={errorCode} onRetry={load} />}
 
-      {data && !loading && !errorCode && <RepoDeepDive data={data} />}
+      {data && !loading && !errorCode && <RepoDeepDive key={data.fullName} data={data} />}
     </div>
   );
 }

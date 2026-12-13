@@ -5,18 +5,14 @@ import { useLocale } from "@/components/LocaleProvider";
 
 interface BadgeGeneratorProps {
   username: string;
-  token?: string;
 }
 
-export default function BadgeGenerator({ username, token }: BadgeGeneratorProps) {
-  const { t } = useLocale();
+export default function BadgeGenerator({ username }: BadgeGeneratorProps) {
+  const { t, locale } = useLocale();
+  const [failed,setFailed] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
 
   const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://ceky-repo-monitor.vercel.app";
-  // Preview URL uses token for auth (avoids rate limit), but embed code doesn't include token
-  const badgePreviewUrl = token
-    ? `${baseUrl}/api/badge/${username}?token=${encodeURIComponent(token)}`
-    : `${baseUrl}/api/badge/${username}`;
   const badgeShareUrl = `${baseUrl}/api/badge/${username}`;
   const profileUrl = `${baseUrl}/?user=${username}`;
 
@@ -44,29 +40,30 @@ export default function BadgeGenerator({ username, token }: BadgeGeneratorProps)
 
       {/* Preview */}
       <div className="mb-5">
-        <h3 className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-2">
+        <h3 className="text-xs font-semibold text-faint uppercase tracking-wide mb-2">
           {t("badge.preview")}
         </h3>
         <div className="bg-panel rounded-xl p-4 border border-hairline overflow-x-auto">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={badgePreviewUrl} alt={`${username}'s Languages`} className="max-w-full" />
+          {failed ? <p className="t-small text-muted">{locale==="tr"?"Rozet önizlemesi yüklenemedi.":"Badge preview unavailable."}</p> :
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={badgeShareUrl} alt={username} onError={()=>setFailed(true)} className="max-w-full" />}
         </div>
       </div>
 
       {/* Markdown */}
       <div className="mb-4">
         <div className="flex items-center justify-between mb-1.5">
-          <h3 className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide">
+          <h3 className="text-xs font-semibold text-faint uppercase tracking-wide">
             {t("badge.markdown")}
           </h3>
           <button
             onClick={() => handleCopy(markdownCode, "md")}
-            className="text-xs text-indigo-500 hover:text-indigo-700 dark:hover:text-indigo-300 font-medium cursor-pointer transition-colors"
+            className="text-xs text-accent-text hover:underline font-medium cursor-pointer transition-colors"
           >
             {copied === "md" ? `✓ ${t("badge.copied")}` : t("badge.copy")}
           </button>
         </div>
-        <pre className="bg-panel rounded-lg p-3 text-xs font-mono text-fg overflow-x-auto border border-gray-100 dark:border-gray-700 select-all">
+        <pre className="bg-panel rounded-lg p-3 text-xs font-mono text-fg overflow-x-auto border border-hairline select-all">
           {markdownCode}
         </pre>
       </div>
@@ -74,17 +71,17 @@ export default function BadgeGenerator({ username, token }: BadgeGeneratorProps)
       {/* HTML */}
       <div>
         <div className="flex items-center justify-between mb-1.5">
-          <h3 className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide">
+          <h3 className="text-xs font-semibold text-faint uppercase tracking-wide">
             {t("badge.html")}
           </h3>
           <button
             onClick={() => handleCopy(htmlCode, "html")}
-            className="text-xs text-indigo-500 hover:text-indigo-700 dark:hover:text-indigo-300 font-medium cursor-pointer transition-colors"
+            className="text-xs text-accent-text hover:underline font-medium cursor-pointer transition-colors"
           >
             {copied === "html" ? `✓ ${t("badge.copied")}` : t("badge.copy")}
           </button>
         </div>
-        <pre className="bg-panel rounded-lg p-3 text-xs font-mono text-fg overflow-x-auto border border-gray-100 dark:border-gray-700 select-all">
+        <pre className="bg-panel rounded-lg p-3 text-xs font-mono text-fg overflow-x-auto border border-hairline select-all">
           {htmlCode}
         </pre>
       </div>

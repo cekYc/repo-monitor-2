@@ -1,4 +1,5 @@
 "use client";
+import { tokenHeaders } from "@/lib/token";
 
 import { Fragment, useState, useEffect, useCallback } from "react";
 import { useLocale } from "@/components/LocaleProvider";
@@ -10,7 +11,6 @@ interface DayData {
 
 interface ContributionHeatmapProps {
   username: string;
-  token: string;
 }
 
 const MONTH_LABELS_TR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
@@ -18,7 +18,7 @@ const MONTH_LABELS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug",
 const DAY_LABELS_TR = ["Pzt", "Çar", "Cum"];
 const DAY_LABELS_EN = ["Mon", "Wed", "Fri"];
 
-export default function ContributionHeatmap({ username, token }: ContributionHeatmapProps) {
+export default function ContributionHeatmap({ username }: ContributionHeatmapProps) {
   const { t, locale } = useLocale();
   const [days, setDays] = useState<DayData[]>([]);
   const [maxCount, setMaxCount] = useState(1);
@@ -35,8 +35,7 @@ export default function ContributionHeatmap({ username, token }: ContributionHea
     setLoading(true);
     try {
       const params = new URLSearchParams({ username });
-      if (token) params.set("token", token);
-      const res = await fetch(`/api/contributions?${params}`);
+      const res = await fetch(`/api/contributions?${params}`, { headers:tokenHeaders() });
       if (res.ok) {
         const data = await res.json();
         setDays(data.days || []);
@@ -50,7 +49,7 @@ export default function ContributionHeatmap({ username, token }: ContributionHea
       setLoading(false);
       setLoaded(true);
     }
-  }, [username, token]);
+  }, [username]);
 
   useEffect(() => {
     if (username && username !== prevUsername) {

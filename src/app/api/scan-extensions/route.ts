@@ -22,7 +22,7 @@ interface ScanResult {
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const username = searchParams.get("username");
-  const token = searchParams.get("token");
+  const token = request.headers.get("x-github-token")?.trim() || searchParams.get("token");
   const extensionsParam = searchParams.get("extensions"); // JSON: [{ ext: ".cky", lang: "Ceky Lang", color: "#ff6b35" }]
 
   if (!username || !extensionsParam) {

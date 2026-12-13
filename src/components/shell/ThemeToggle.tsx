@@ -12,7 +12,7 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={toggleTheme}
-      className="btn btn-ghost h-9 w-9 px-0"
+      className="tool"
       title={label}
       aria-label={label}
     >

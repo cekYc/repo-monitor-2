@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/inter";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { ThemeProvider, type Theme } from "@/components/ThemeProvider";
@@ -7,16 +8,6 @@ import { LocaleProvider } from "@/components/LocaleProvider";
 import { SessionProvider } from "@/components/SessionProvider";
 import AppFrame from "@/components/shell/AppFrame";
 import type { Locale } from "@/lib/i18n";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "Repo Monitor — GitHub analysis & tracking",
@@ -58,8 +49,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
+    { media: "(prefers-color-scheme: dark)", color: "#18171e" },
+    { media: "(prefers-color-scheme: light)", color: "#fbf9f7" },
   ],
 };
 
@@ -71,7 +62,7 @@ export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const store = await cookies();
-  const theme: Theme = store.get("repo-monitor-theme")?.value === "light" ? "light" : "dark";
+  const theme: Theme = store.get("repo-monitor-theme")?.value === "dark" ? "dark" : "light";
   const locale: Locale = store.get("repo-monitor-locale")?.value === "en" ? "en" : "tr";
 
   return (
@@ -80,7 +71,7 @@ export default async function RootLayout({
         <link rel="apple-touch-icon" href="/icon-192.svg" />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+      <body className="antialiased">
         <ThemeProvider initialTheme={theme}>
           <LocaleProvider initialLocale={locale}>
             <SessionProvider>

@@ -1,79 +1,80 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { ChartNoAxesCombined, Columns2, Bookmark, Search } from "lucide-react";
+import { type ReactNode } from "react";
 import { useLocale } from "@/components/LocaleProvider";
-import GlobalSearch from "@/components/shell/GlobalSearch";
-import LocaleToggle from "@/components/shell/LocaleToggle";
-import SessionMenu from "@/components/shell/SessionMenu";
-import ThemeToggle from "@/components/shell/ThemeToggle";
-import { NavBottomBar, NavInline } from "@/components/shell/NavTabs";
+import { FOCUS_SEARCH_EVENT } from "@/lib/ui-events";
+import useWatchCount from "./useWatchCount";
+import GlobalSearch from "./GlobalSearch";
+import LocaleToggle from "./LocaleToggle";
+import SessionMenu from "./SessionMenu";
+import ThemeToggle from "./ThemeToggle";
 
-/** One frame for every page.
- *
- *  Thin header: brand, three section links (desktop), the single search field,
- *  language, theme, and one identity/quota control. On phones the sections
- *  move to a bottom tab bar and language/theme fold into the session popover,
- *  so the header stays one row at any width. */
+const pages = [
+  ["/", "nav.analyze", ChartNoAxesCombined],
+  ["/compare", "nav.compare", Columns2],
+  ["/watch", "nav.watch", Bookmark],
+] as const;
+
 export default function AppFrame({ children }: { children: ReactNode }) {
-  const { t } = useLocale();
-
+  const { t, locale } = useLocale();
+  const path = usePathname();
+  const count = useWatchCount();
+  const home = path === "/";
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-fg">
-      <header className="sticky top-0 z-40 border-b border-hairline bg-canvas/90 backdrop-blur">
-        <div className="mx-auto w-full max-w-[1200px] px-4 md:px-6 h-14 flex items-center gap-2 md:gap-3">
-          <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="Repo Monitor">
-            <span className="w-7 h-7 rounded-lg bg-accent grid place-items-center shrink-0">
-              <svg
-                className="w-4 h-4 text-accent-fg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={2.2}
-                stroke="currentColor"
-                aria-hidden
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 12h3l2.5-6 4 13 3-9 1.5 2H21" />
-              </svg>
-            </span>
-            <span className="hidden xl:block t-small font-semibold text-fg whitespace-nowrap">
-              Repo Monitor
-            </span>
+    <>
+      <a className="skip" href="#content">
+        {locale === "tr" ? "İçeriğe geç" : "Skip to content"}
+      </a>
+      <header className="mast">
+        <div className="wrap mast-inner">
+          <Link className="wordmark" href="/">
+            <span className="cat" aria-hidden />
+            Repo Monitor<span className="version">2</span>
           </Link>
-
-          <NavInline className="hidden md:flex" />
-
-          <GlobalSearch className="flex-1 min-w-0 md:max-w-sm md:ml-auto" />
-
-          <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+          <nav aria-label={locale === "tr" ? "Ana menü" : "Main navigation"}>
+            {pages.map(([href, label, Icon]) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={
+                  path === href || (href === "/" && path.startsWith("/repo/")) ? "page" : undefined
+                }
+              >
+                <Icon size={17} />
+                {t(label)}
+                {href === "/watch" && count > 0 && <span className="counter">{count}</span>}
+              </Link>
+            ))}
+          </nav>
+          <div className="preferences">
+            {!home && (
+              <button
+                className="tool"
+                onClick={() => window.dispatchEvent(new Event(FOCUS_SEARCH_EVENT))}
+                aria-label={t("search.placeholder")}
+              >
+                <Search size={18} />
+              </button>
+            )}
             <LocaleToggle />
             <ThemeToggle />
-          </div>
-
-          <div className="shrink-0">
             <SessionMenu />
           </div>
         </div>
       </header>
-
-      <main className="flex-1 mx-auto w-full max-w-[1200px] px-4 md:px-6 py-5 pb-24 md:pb-10">
+      <main id="content" className="wrap">
+        <GlobalSearch key={path} home={home} />
         {children}
       </main>
-
-      <footer className="hidden md:block border-t border-hairline">
-        <div className="mx-auto w-full max-w-[1200px] px-6 py-4 flex items-center justify-between t-caption text-faint">
-          <span>{t("footer.copyright")}</span>
-          <a
-            href="https://github.com/cekYc"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-fg transition-colors"
-          >
-            github.com/cekYc
-          </a>
-        </div>
+      <footer className="wrap site-foot">
+        <span>{t("footer.copyright")}</span>
+        <a href="https://github.com/cekYc" target="_blank" rel="noopener noreferrer">
+          github.com/cekYc ↗
+        </a>
       </footer>
-
-      <NavBottomBar className="md:hidden" />
-    </div>
+    </>
   );
 }

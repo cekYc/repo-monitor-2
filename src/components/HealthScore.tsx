@@ -1,6 +1,11 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState } from "react";
+import { Check, Minus, HeartPulse } from "lucide-react";
+import type { RepoInfo } from "@/lib/github";
+import { tokenHeaders } from "@/lib/token";
+import { codeFromResponse, toErrorCode, type ErrorCode } from "@/lib/errors";
+import ErrorNotice from "./ui/ErrorNotice";
 import { useLocale } from "@/components/LocaleProvider";
 
 interface RepoHealth {
@@ -23,224 +28,148 @@ interface HealthResult {
   repos: RepoHealth[];
 }
 
-interface HealthScoreProps {
-  username: string;
-  token: string;
+const checks = [
+  "hasReadme",
+  "hasLicense",
+  "hasDescription",
+  "hasCI",
+  "recentUpdate",
+  "lowIssueRatio",
+] as const;
+
+function previewHealth(repos: RepoInfo[]): HealthResult {
+  const examples = [
+    [100, "111111"],
+    [80, "111011"],
+    [60, "101011"],
+    [100, "111111"],
+    [70, "111001"],
+    [50, "101001"],
+  ] as const;
+  const rows = repos.map(({ name }, i) => {
+    const [score, bits] = examples[i];
+    return {
+      name,
+      score,
+      checks: Object.fromEntries(
+        checks.map((key, index) => [key, bits[index] === "1"]),
+      ) as RepoHealth["checks"],
+    };
+  });
+  return {
+    username: "octo-sample",
+    overallScore: 77,
+    grade: "good",
+    repos: rows.sort((a, b) => b.score - a.score),
+  };
 }
 
-const GRADE_CONFIG = {
-  excellent: { color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-500", ring: "ring-emerald-500/30", emoji: "🏆" },
-  good: { color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-500", ring: "ring-blue-500/30", emoji: "✅" },
-  fair: { color: "text-amber-600 dark:text-amber-400", bg: "bg-amber-500", ring: "ring-amber-500/30", emoji: "⚠️" },
-  poor: { color: "text-red-600 dark:text-red-400", bg: "bg-red-500", ring: "ring-red-500/30", emoji: "❌" },
-};
-
-export default function HealthScore({ username, token }: HealthScoreProps) {
-  const { t } = useLocale();
-  const [data, setData] = useState<HealthResult | null>(null);
+export default function HealthScore({ username, preview }: { username: string; preview?: RepoInfo[] }) {
+  const { t, locale } = useLocale();
+  const tr = locale === "tr";
+  const [data, setData] = useState<HealthResult | null>(() => (preview ? previewHealth(preview) : null));
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState(false);
-  const [fetched, setFetched] = useState(false);
-
-  // Reset state when username changes
-  useEffect(() => {
-    setData(null);
-    setFetched(false);
-    setExpanded(false);
-    setError(null);
-  }, [username]);
-
-  const fetchHealth = useCallback(async () => {
-    if (fetched && data) {
-      setExpanded((v) => !v);
-      return;
-    }
+  const [error, setError] = useState<ErrorCode | null>(null);
+  const [gaps, setGaps] = useState(false);
+  async function load() {
     setLoading(true);
     setError(null);
-
     try {
-      const params = new URLSearchParams({ username });
-      if (token) params.set("token", token);
-      const res = await fetch(`/api/health-score?${params}`);
-      if (!res.ok) {
-        const errData = await res.json();
-        throw new Error(errData.error || "Error");
-      }
-      const result: HealthResult = await res.json();
-      setData(result);
-      setFetched(true);
-      setExpanded(true);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error");
+      const response = await fetch("/api/health-score?username=" + encodeURIComponent(username), {
+        headers: tokenHeaders(),
+      });
+      const payload = await response.json();
+      if (!response.ok) setError(codeFromResponse(payload, response.status));
+      else setData(payload);
+    } catch (err) {
+      setError(toErrorCode(err));
     } finally {
       setLoading(false);
     }
-  }, [username, token, fetched, data]);
-
-  const gradeKey = data?.grade || "poor";
-  const config = GRADE_CONFIG[gradeKey];
-
+  }
+  const labels = checks.map((key) => t(key === "lowIssueRatio" ? "health.lowIssues" : `health.${key}`));
   return (
-    <div className="bg-surface rounded-2xl border border-hairline overflow-hidden">
-      {/* Header — always visible */}
-      <button
-        onClick={fetchHealth}
-        disabled={loading}
-        className="w-full px-5 py-4 flex items-center justify-between cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
-      >
-        <div className="flex items-center gap-3">
-          <span className="text-[15px] font-medium text-fg">
-            {t("health.title")}
-          </span>
-          {data && (
-            <span className={`text-sm font-semibold ${config.color}`}>
-              {config.emoji} {data.overallScore}/100 — {t(`health.${gradeKey}` as Parameters<typeof t>[0])}
-            </span>
-          )}
+    <section className="card p-5">
+      <div className="flex flex-wrap items-center gap-4">
+        {data ? (
+          <strong className="health-grade">
+            {data.overallScore}
+            <small>/100</small>
+          </strong>
+        ) : (
+          <HeartPulse className="text-accent" size={36} />
+        )}
+        <div className="flex-1 min-w-48">
+          <h3 className="t-title">
+            {tr ? "Repo sağlığı" : "Repository health"}
+            {data && " · " + t(`health.${data.grade}`)}
+          </h3>
+          <p className="t-small text-muted mt-1">
+            {tr
+              ? "Herkese açık, fork olmayan repolarda altı bakım kontrolü."
+              : "Six maintenance checks across public, non-fork repositories."}
+          </p>
         </div>
-        <div className="flex items-center gap-2">
-          {loading && (
-            <svg className="animate-spin h-4 w-4 text-indigo-500" viewBox="0 0 24 24" fill="none">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-            </svg>
+        {data ? (
+          <button className="btn btn-ghost" onClick={() => setGaps(!gaps)} aria-pressed={gaps}>
+            {tr ? "Yalnızca eksikler" : "Only gaps"}
+          </button>
+        ) : (
+          !error && (
+            <button className="btn btn-primary" onClick={load} disabled={loading}>
+              {loading ? t("health.loading") : tr ? "Kontrolleri çalıştır" : "Run checks"}
+            </button>
+          )
+        )}
+      </div>
+      {error && <ErrorNotice code={error} onRetry={load} />}
+      {data && (
+        <div className="mt-5 overflow-auto">
+          <table className="checks health-matrix">
+            <thead>
+              <tr>
+                <th>Repo</th>
+                {labels.map((l) => (
+                  <th key={l}>{l}</th>
+                ))}
+                <th>{tr ? "Puan" : "Score"}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.repos
+                .filter((r) => !gaps || r.score < 100)
+                .map((r) => (
+                  <tr key={r.name}>
+                    <th>{r.name}</th>
+                    {checks.map((key, i) => (
+                      <td key={key} data-label={labels[i]}>
+                        {r.checks[key] ? (
+                          <Check size={17} className="text-success" aria-label={tr ? "Var" : "Pass"} />
+                        ) : (
+                          <Minus
+                            size={17}
+                            className="text-danger"
+                            aria-label={tr ? "Eksik" : "Missing"}
+                          />
+                        )}
+                      </td>
+                    ))}
+                    <td>
+                      <b>{r.score} / 100</b>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+          {data.repos.length === 0 ? (
+            <p>{t("health.noData")}</p>
+          ) : (
+            gaps &&
+            data.repos.every((r) => r.score === 100) && <p>{tr ? "Eksik yok" : "All checks passed"}</p>
           )}
-          <svg
-            className={`w-5 h-5 text-gray-400 transition-transform ${expanded ? "rotate-180" : ""}`}
-            fill="none" viewBox="0 0 24 24" stroke="currentColor"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
-        </div>
-      </button>
-
-      {/* Content */}
-      {expanded && data && (
-        <div className="px-5 pb-5 space-y-5 border-t border-hairline">
-          {/* Overall Score Gauge */}
-          <div className="flex flex-col items-center py-4">
-            <div className={`relative w-32 h-32 rounded-full flex items-center justify-center ring-8 ${config.ring}`}>
-              {/* Background circle */}
-              <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor"
-                  className="text-gray-200 dark:text-gray-700" strokeWidth="8" />
-                <circle cx="50" cy="50" r="42" fill="none"
-                  className={config.bg}
-                  strokeWidth="8" strokeLinecap="round"
-                  strokeDasharray={`${(data.overallScore / 100) * 264} 264`}
-                  style={{ opacity: 0.8 }}
-                />
-              </svg>
-              <div className="text-center z-10">
-                <span className={`text-xl font-semibold ${config.color}`}>{data.overallScore}</span>
-                <span className="block text-xs text-gray-400">/100</span>
-              </div>
-            </div>
-            <p className={`mt-3 text-sm font-semibold ${config.color}`}>
-              {config.emoji} {t(`health.${gradeKey}` as Parameters<typeof t>[0])}
-            </p>
-          </div>
-
-          {/* Average Health Checks */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {[
-              { key: "hasReadme", label: t("health.hasReadme") },
-              { key: "hasLicense", label: t("health.hasLicense") },
-              { key: "hasDescription", label: t("health.hasDescription") },
-              { key: "hasCI", label: t("health.hasCI") },
-              { key: "recentUpdate", label: t("health.recentUpdate") },
-              { key: "lowIssueRatio", label: t("health.lowIssues") },
-            ].map(({ key, label }) => {
-              const percentage = data.repos.length > 0
-                ? Math.round(
-                    (data.repos.filter(
-                      (r) => r.checks[key as keyof RepoHealth["checks"]]
-                    ).length / data.repos.length) * 100
-                  )
-                : 0;
-              return (
-                <div
-                  key={key}
-                  className="bg-panel rounded-xl p-3 text-center"
-                >
-                  <div className="text-lg font-semibold text-fg">
-                    {percentage}%
-                  </div>
-                  <div className="text-xs text-muted mt-1">
-                    {label}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Per-Repo Breakdown */}
-          <div>
-            <h3 className="text-sm font-semibold text-fg mb-3">
-              {t("health.repoBreakdown")}
-            </h3>
-            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-              {data.repos.map((repo) => {
-                const repoGrade =
-                  repo.score >= 80
-                    ? "excellent"
-                    : repo.score >= 60
-                      ? "good"
-                      : repo.score >= 40
-                        ? "fair"
-                        : "poor";
-                const repoConfig = GRADE_CONFIG[repoGrade];
-                return (
-                  <div
-                    key={repo.name}
-                    className="flex items-center gap-3 bg-panel/30 rounded-lg p-2.5"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <span className="text-sm font-medium text-fg truncate block">
-                        {repo.name}
-                      </span>
-                      <div className="flex gap-1.5 mt-1">
-                        {repo.checks.hasReadme && <span className="text-xs" title="README">📄</span>}
-                        {repo.checks.hasLicense && <span className="text-xs" title="LICENSE">⚖️</span>}
-                        {repo.checks.hasDescription && <span className="text-xs" title="Description">📝</span>}
-                        {repo.checks.hasCI && <span className="text-xs" title="CI/CD">⚙️</span>}
-                        {repo.checks.recentUpdate && <span className="text-xs" title="Recent">🕐</span>}
-                        {repo.checks.lowIssueRatio && <span className="text-xs" title="Low Issues">✅</span>}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <div className="w-16 bg-panel rounded-full h-1.5">
-                        <div
-                          className={`h-1.5 rounded-full ${repoConfig.bg}`}
-                          style={{ width: `${repo.score}%`, opacity: 0.8 }}
-                        />
-                      </div>
-                      <span className={`text-xs font-bold ${repoConfig.color} w-8 text-right`}>
-                        {repo.score}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Tip */}
-          {data.overallScore < 80 && (
-            <p className="text-xs text-gray-400 dark:text-gray-500 text-center italic">
-              💡 {t("health.tip")}
-            </p>
-          )}
+          <p className="t-small text-muted mt-4">{t("health.tip")}</p>
         </div>
       )}
-
-      {/* Error */}
-      {error && (
-        <div className="px-5 pb-4">
-          <p className="text-sm text-red-500">❌ {error}</p>
-        </div>
-      )}
-    </div>
+    </section>
   );
 }

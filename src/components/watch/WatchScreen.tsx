@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
 import EmptyState from "@/components/ui/EmptyState";
-import { SectionHeader } from "@/components/ui/Card";
+import { Bookmark, RefreshCw, Search } from "lucide-react";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useLocale } from "@/components/LocaleProvider";
 import { errorTitleKey, codeFromResponse, toErrorCode, type ErrorCode } from "@/lib/errors";
@@ -68,7 +68,7 @@ export default function WatchScreen() {
           checking: false,
           error: null,
         } satisfies ItemState;
-      })
+      }),
     );
     if (mounted.current) {
       setItems(states);
@@ -118,7 +118,7 @@ export default function WatchScreen() {
           const [owner, repo] = item.watch.label.split("/");
           const res = await fetch(
             `/api/repo-analysis?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(repo)}`,
-            { headers: tokenHeaders() }
+            { headers: tokenHeaders() },
           );
           const payload = await res.json();
           if (!res.ok) {
@@ -147,7 +147,7 @@ export default function WatchScreen() {
         if (mounted.current) patch(id, { checking: false, error: toErrorCode(err) });
       }
     },
-    [items]
+    [items],
   );
 
   const checkAll = useCallback(async () => {
@@ -177,28 +177,36 @@ export default function WatchScreen() {
 
   return (
     <div className="space-y-3">
-      <div className="card p-4">
-        <SectionHeader
-          title={t("watch.title")}
-          count={items.length || undefined}
-          hint={t("watch.subtitle")}
-          right={
-            items.length > 0 ? (
-              <button
-                type="button"
-                onClick={checkAll}
-                disabled={checkingAll}
-                className="btn btn-primary btn-sm"
-              >
-                {checkingAll ? t("watch.checking") : t("watch.checkAll")}
-              </button>
-            ) : undefined
-          }
-        />
+      <div className="sunset short">
+        <h1>{t("watch.title")}</h1>
+        <p>{t("watch.subtitle")}</p>
       </div>
+      {items.length > 0 && (
+        <div className="flex flex-wrap gap-3 items-center justify-between mb-5">
+          <strong>
+            {items.length} {locale === "tr" ? "kayıt" : "watched"}
+          </strong>
+          <button
+            className="btn btn-ghost ml-auto"
+            onClick={() => window.dispatchEvent(new Event(FOCUS_SEARCH_EVENT))}
+          >
+            <Search size={15} />
+            {t("watch.emptyCta")}
+          </button>
+          <button
+            onClick={checkAll}
+            disabled={checkingAll || items.some((i) => i.checking)}
+            className="btn btn-primary"
+          >
+            <RefreshCw size={15} className={checkingAll ? "animate-spin" : ""} />
+            {checkingAll ? t("watch.checking") : t("watch.checkAll")}
+          </button>
+        </div>
+      )}
 
       {items.length === 0 ? (
         <EmptyState
+          icon={<Bookmark size={28} className="text-accent" />}
           title={t("watch.empty")}
           body={t("watch.emptyBody")}
           action={
@@ -248,13 +256,13 @@ function WatchCard({
   const isRepo = watch.type === "repo";
 
   return (
-    <article className="card p-4">
-      <div className="flex items-start gap-3">
+    <article className="card p-5 watch-entry">
+      <div className="flex flex-wrap items-center gap-3">
         <Avatar src={watch.avatarUrl} label={watch.label} size={36} rounded={isRepo ? "lg" : "full"} />
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-36 flex-1">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="t-small font-medium text-fg truncate font-mono">{watch.label}</span>
+            <span className="text-base font-semibold text-fg truncate">{watch.label}</span>
             <span className="t-caption px-1.5 rounded bg-panel text-faint shrink-0">
               {isRepo ? t("watch.typeRepo") : t("watch.typeUser")}
             </span>
@@ -265,7 +273,7 @@ function WatchCard({
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Sparkline values={sparkValues(item)} />
           <button type="button" onClick={onCheck} disabled={checking} className="btn btn-soft btn-sm">
             {checking ? t("watch.checking") : t("watch.checkNow")}
@@ -286,14 +294,43 @@ function WatchCard({
             aria-label={t("watch.remove")}
             className="btn btn-ghost btn-sm w-8 px-0 text-faint hover:text-danger"
           >
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+            <svg
+              className="w-3.5 h-3.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth={2}
+              stroke="currentColor"
+            >
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
       </div>
 
-      <div className="mt-3 pt-3 border-t border-hairline">
+      {last && (
+        <dl className="figures mt-5">
+          {("repoCount" in last.data
+            ? [
+                [t("metric.repoCount"), fmt.num(last.data.repoCount)],
+                [t("metric.totalStars"), fmt.num(last.data.totalStars)],
+                [t("metric.totalForks"), fmt.num(last.data.totalForks)],
+                [t("metric.totalBytes"), formatBytes(last.data.totalBytes)],
+              ]
+            : [
+                [t("metric.totalStars"), fmt.num(last.data.stars)],
+                [t("metric.totalForks"), fmt.num(last.data.forks)],
+                [t("metric.openIssues"), fmt.num(last.data.openIssues)],
+                [t("metric.openPRs"), fmt.num(last.data.openPRs)],
+              ]
+          ).map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <div className="mt-4 pt-4 border-t border-hairline">
         {error ? (
           <p className="t-caption text-danger">{t(errorTitleKey(error))}</p>
         ) : baseline ? (
@@ -343,13 +380,7 @@ function WatchCard({
   );
 }
 
-function Delta({
-  tone,
-  children,
-}: {
-  tone: "up" | "down" | "accent";
-  children: React.ReactNode;
-}) {
+function Delta({ tone, children }: { tone: "up" | "down" | "accent"; children: React.ReactNode }) {
   const cls =
     tone === "up"
       ? "bg-success-soft text-success"

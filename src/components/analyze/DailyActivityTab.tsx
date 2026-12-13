@@ -706,7 +706,7 @@ export default function DailyActivityTab({
                               {t("daily.badge.repoCreated")}
                             </span>
                             <a
-                              href={rc.htmlUrl}
+                              href={apiData?.source === "sample" && rc.fullName.startsWith("octo-sample/") ? undefined : rc.htmlUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               title={rc.fullName}
@@ -748,12 +748,12 @@ export default function DailyActivityTab({
                               {formatBytes(rc.totalBytes)}
                             </span>
                           </div>
-                          <Link
+                          {!(apiData?.source === "sample" && rc.fullName.startsWith("octo-sample/")) && <Link
                             href={`/repo/${rc.fullName}`}
                             className="btn btn-soft btn-sm"
                           >
                             {t("repo.deepDive")}
-                          </Link>
+                          </Link>}
                         </div>
                       </div>
                     ))}
@@ -782,7 +782,7 @@ export default function DailyActivityTab({
                                 />
                               )}
                               <a
-                                href={rc.htmlUrl}
+                                href={apiData?.source === "sample" && rc.fullName.startsWith("octo-sample/") ? undefined : rc.htmlUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 title={rc.fullName}
@@ -864,12 +864,12 @@ export default function DailyActivityTab({
                                     : `${t("daily.repo.showCommits")} (${rc.commits.length})`}
                                 </button>
                               )}
-                              <Link
+                              {!(apiData?.source === "sample" && rc.fullName.startsWith("octo-sample/")) && <Link
                                 href={`/repo/${rc.fullName}`}
                                 className="text-muted hover:text-fg transition-colors"
                               >
                                 {t("repo.deepDive")} →
-                              </Link>
+                              </Link>}
                             </div>
                           </div>
 
@@ -888,7 +888,7 @@ export default function DailyActivityTab({
                                       </span>
                                     )}
                                     <a
-                                      href={c.url}
+                                      href={apiData?.source === "sample" ? undefined : c.url}
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       className="font-mono text-accent-text hover:underline shrink-0"

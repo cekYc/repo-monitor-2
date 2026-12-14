@@ -77,6 +77,7 @@ GitHub kullanıcılarının **kendi yazdığı** repolarını analiz eden, her p
 
 ### Gelişmiş Analitik
 - **Repo Sağlık & Güvenlik Skoru** — README, LICENSE, CI/CD, açıklama, güncellik, issue oranı → 0-100 skor, gauge chart
+- **Eylem merkezi** — Sağlık sekmesinde kontrolleri çalıştırarak herkese açık, fork olmayan repolardaki eksikleri mevcut puan ağırlıklarına göre sırala. Repo adına veya kontrol türüne göre filtrele ve ilgili GitHub sayfasını aç. Doğrulanamayan sonuçlar ayrı gösterilir.
 - **Geliştirici Personası & Oyunlaştırma** — 6 rozet: 🦉 Gece Kuşu, 🐦 Erken Kalkan, ⚔️ Hafta Sonu Savaşçısı, 🌍 Poliglot, 🔥 Seri Yapıcı, ♻️ Refactor Ustası
 - **Özel Uzantı Tarayıcı** — Özel dosya uzantıları tanımlayın ve repoları GitHub Trees API ile tarayın
 - **Akıllı Sunucu Cache** — Stale-while-revalidate caching, `X-Cache` header (HIT/STALE/MISS)

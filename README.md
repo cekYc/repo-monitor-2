@@ -85,6 +85,7 @@ GitHub profiles show a tiny language bar, but it doesn't tell you much. If you w
 
 ### Advanced Analytics
 - **Repo Health & Security Score** — Checks README, LICENSE, CI/CD, description, recency, issue ratio per repo → 0-100 score with Excellent/Good/Fair/Poor grades and gauge chart
+- **Action Center** — Run checks under Health to see confirmed maintenance tasks for public, non-fork repositories. Filter by repository or check, follow GitHub links and review priorities based on existing score weights. Unverified checks are flagged separately.
 - **Developer Persona & Gamification** — Commit time analysis → 6 unlockable badges: 🦉 Night Owl, 🐦 Early Bird, ⚔️ Weekend Warrior, 🌍 Polyglot, 🔥 Streaker, ♻️ Refactor Master
 - **Custom Extension Scanner** — Define custom file extensions (e.g. `.cky` → Ceky Lang) and scan all repos using GitHub Trees API
 - **Smart Server Cache** — Stale-while-revalidate caching with background revalidation, `X-Cache` headers (HIT/STALE/MISS)

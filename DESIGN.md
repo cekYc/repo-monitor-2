@@ -24,11 +24,17 @@ Hesap menüsünde GitHub girişi, çıkış, kota, kişisel erişim anahtarı ve
 - **Genel bakış** toplam repo, commit, yıldız ve fork sayılarını gösterir. Günlük grafikte her reponun yakın geçmişinden en fazla 100 commit kullanılır. Tarih aralığı yalnızca grafiği değiştirir. Eski kayıtlarda gün başına commit adedi yoksa grafik o gün etkin olan repo sayısını gösterir. Dil grafiğini büyüterek tüm dillerin bayt ve yüzde değerleri görülebilir.
 - **Repolar ve katkılar** onar satır halinde listelenir. Repo adını seçmek açıklamayı, dil ayrıntılarını, katkı tahminini ve diğer işlemleri açar. Göz düğmesi repoyu genel özetten çıkarır. Liste filtreleri ve sıralama özet hesaplarını etkilemez. PNG için farklı sayfalardaki satırlar birlikte seçilebilir.
 - **Aktivite** tarihli kayıtları son commit’ten geriye doğru 30, 60 veya 365 gün için ya da tüm geçmişte gösterir. Aralık yalnızca grafiği değiştirir. Commit eğrisi ile eklenen ve silinen satırların sütunları aynı alanı paylaşır. Satır verisi olmayan kayıtlarda sayı tahmin edilmez. Günlük akışta aynı repo ve tarihe ait açılış ve commit bilgileri tek satırdadır. Repo özetinden veya zaman çizelgesinden bir proje seçilince akış süzülür. Takvim sekmesi gerçek profillerde katkı haritasını da açar.
-- **Sağlık** altı bakım kontrolünü geçen repo sayılarını özetler. Eksik sonucu olan bir kontrolü seçmek ilgili repoları gösterir. Efor, sunum, odak ve güncellik puanları ayrı bir proje sıralamasında kalır.
+- **Sağlık** altı bakım kontrolünü geçen repo sayılarını özetler. Eylem merkezi ve kontrol tablosu aynı raporu kullanır. Bir kontrol çubuğuna tıklamak her iki görünümü süzer. Efor, sunum, odak ve güncellik puanları ayrı bir proje sıralamasında kalır.
 - **İçgörüler** son 30 gündeki etkinliği, ortalamaları ve proje sıralamalarını bir araya getirir. Özetten çıkarılan repolar varsa tüm projelere geçilebilir. Hesap sahibinin profil görünürlüğü raporu her zaman tam profili kullanır.
 - **Persona** saat ve haftanın günü dağılımlarını UTC üzerinden gösterir. **Araçlar** içinde rozet, organizasyon, uzantı taraması ve öneriler seçildikçe yüklenir.
 - **Karşılaştır** iki profilin değerlerini aynı satırlarda gösterir. Ayrıntı satırları açılabilir. PNG tüm ayrıntıları içerir.
 - **İzleme listesi** satırlarında son iki kontrolün farkı görünür. Zaman makinesi satırın altına açılır. Silme işlemi ikinci bir seçim gerektirir.
+
+## Eylem merkezi
+
+Sağlık sekmesinde kullanıcı kontrolleri başlattığında yalnızca herkese açık, fork olmayan repolar taranır. Örnek profilde yerel veriler kullanılır. Doğrulanmış eksikler, repo sağlık puanına katkılarına göre sıralanır. README 25, lisans ve CI 20’şer, açıklama 15, güncellik ve açık issue oranı 10’ar puandır. Aynı işi gerektiren repolar tek başlık altında listelenir. Bir görev, sonraki kontrolde ilgili ölçütü geçince listeden kalkar.
+
+GitHub istekleri sırayla yapılır. Kota dolarsa kalan uzaktan kontroller durur. Doğrulanamayan sonuçlar kontrol tablosunda soru işaretiyle gösterilir ve görev oluşturmaz. Kısmi puan, doğrulanmış kontrollerden kazanılan puanı gösterir. Tam sonuçlar 30 dakika, kısmi sonuçlar 1 dakika güncel kabul edilir. Filtreleme ve görünüm değiştirme GitHub isteği başlatmaz.
 
 ## Zaman makinesi
 

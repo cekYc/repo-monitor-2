@@ -80,6 +80,7 @@ GitHub kullanıcılarının **kendi yazdığı** repolarını analiz eden, her p
 - **Repo Sağlık & Güvenlik Skoru** — README, LICENSE, CI/CD, açıklama, güncellik, issue oranı → 0-100 skor, gauge chart
 - **Eylem merkezi** — Sağlık sekmesinde kontrolleri çalıştırarak herkese açık, fork olmayan repolardaki eksikleri mevcut puan ağırlıklarına göre sırala. Repo adına veya kontrol türüne göre filtrele ve ilgili GitHub sayfasını aç. Doğrulanamayan sonuçlar ayrı gösterilir.
 - **Nerede kalmıştım?** — Son commit’e göre sıralanan projeleri tek tek veya beşerli kontrol et. Her proje için önce açık PR, ardından açık issue, son olarak dal karşılaştırması önerilir. Kurallar doğrudan GitHub verilerini kullanır. Kısmi sonuçlar işaretlenir.
+- **Haftalık özet** — Bugün ve önceki altı UTC gününü bir önceki yedi günle karşılaştır. Grafikten bir gün seçerek o gün değişen projeleri gör. Profilin kendi repolarında varsayılan daldaki en yeni 100 commit ve tüm yazarlar kapsanır. İzlenen repolardaki farklar bu dönemin ilk ve son yerel kontrolünden hesaplanır. Özet tarayıcıda çalışır, ek GitHub isteği, e-posta veya zamanlanmış iş gerektirmez.
 - **Geliştirici Personası & Oyunlaştırma** — 6 rozet: 🦉 Gece Kuşu, 🐦 Erken Kalkan, ⚔️ Hafta Sonu Savaşçısı, 🌍 Poliglot, 🔥 Seri Yapıcı, ♻️ Refactor Ustası
 - **Özel Uzantı Tarayıcı** — Özel dosya uzantıları tanımlayın ve repoları GitHub Trees API ile tarayın
 - **Akıllı Sunucu Cache** — Stale-while-revalidate caching, `X-Cache` header (HIT/STALE/MISS)

@@ -13,6 +13,8 @@ export interface RepoAdvancedMetrics {
   commitDates: string[]; // array of ISO dates or YYYY-MM-DD
   /** Daily counts in the same recent sample, before deduplicating active days. */
   commitsByDate?: Record<string, number>;
+  /** The oldest returned day may cut through the middle of a day's work. */
+  commitSampleTruncated?: boolean;
   projectScore: number;
   totalCommits: number;
   commitsLastMonth: number;
@@ -306,6 +308,7 @@ export async function fetchUserAnalysis(
             developmentDensity,
             commitDates,
             commitsByDate,
+            commitSampleTruncated: !!res.headers.link?.includes('rel="next"'),
             projectScore: 0, // Will be calculated after all repos are fetched
             totalCommits,
             commitsLastMonth,

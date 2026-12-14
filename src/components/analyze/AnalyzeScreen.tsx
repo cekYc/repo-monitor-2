@@ -49,7 +49,7 @@ export default function AnalyzeScreen() {
 
   const [analysis, setAnalysis] = useState<UserAnalysis | null>(null);
   const [source, setSource] = useState<Source>("sample");
-  const [cachedAt, setCachedAt] = useState<number | null>(null);
+  const [analyzedAt, setAnalyzedAt] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [errorCode, setErrorCode] = useState<ErrorCode | null>(null);
@@ -78,7 +78,7 @@ export default function AnalyzeScreen() {
         if (hit) {
           setAnalysis(hit.data);
           setSource("cache");
-          setCachedAt(hit.timestamp);
+          setAnalyzedAt(hit.timestamp);
           setLoading(false);
           addRecentSearch(username, hit.data.user.avatar_url);
           return;
@@ -140,7 +140,7 @@ export default function AnalyzeScreen() {
               writeAnalysis(username, data);
               setAnalysis(data);
               setSource("live");
-              setCachedAt(null);
+              setAnalyzedAt(Date.now());
               addRecentSearch(username, data.user?.avatar_url);
             } else if (event === "error") {
               const code = (payload as { code?: string }).code ?? "";
@@ -161,7 +161,7 @@ export default function AnalyzeScreen() {
         if (fallback) {
           setAnalysis(fallback.data);
           setSource("cache");
-          setCachedAt(fallback.timestamp);
+          setAnalyzedAt(fallback.timestamp);
         } else {
           setAnalysis(null);
           setSource("sample");
@@ -230,11 +230,11 @@ export default function AnalyzeScreen() {
           onRetry={userParam ? () => run(userParam, true) : undefined}
         />
       )}
-      {source === "cache" && cachedAt && (
+      {source === "cache" && analyzedAt && (
         <div className="notice">
           <span>
             {locale === "tr" ? "Kayıtlı analiz" : "Cached report"} ·{" "}
-            {new Date(cachedAt).toLocaleString(locale)}
+            {new Date(analyzedAt).toLocaleString(locale)}
           </span>
           <button
             disabled={loading}
@@ -247,7 +247,8 @@ export default function AnalyzeScreen() {
         </div>
       )}
       {loading && <ProgressBar progress={progress} label={t("progress.analyzing")} />}
-      <Report key={analysis?.user.login ?? "preview"} analysis={analysis ?? sample} sample={!analysis} />
+      <Report key={analysis?.user.login ?? "preview"} analysis={analysis ?? sample} sample={!analysis}
+        analyzedAt={analyzedAt} />
     </>
   );
 }

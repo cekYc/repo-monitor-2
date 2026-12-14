@@ -31,6 +31,12 @@ Hesap menüsünde GitHub girişi, çıkış, kota, kişisel erişim anahtarı ve
 - **Karşılaştır** iki profilin değerlerini aynı satırlarda gösterir. Ayrıntı satırları açılabilir. PNG tüm ayrıntıları içerir.
 - **İzleme listesi** satırlarında son iki kontrolün farkı görünür. Zaman makinesi satırın altına açılır. Silme işlemi ikinci bir seçim gerektirir.
 
+## Haftalık özet
+
+Özet, profildeki günlük commit sayılarını ve repo oluşturma tarihlerini kullanır. Bugün dahil son yedi UTC günü, önceki yedi günle karşılaştırılır. Günlük sütun ve proje hücresi aynı gün filtresini açar. Filtre proje listesini etkiler, haftalık toplamı korur. Aktif gün için en az bir commit gerekir. Aktif projelere yeni açılan repolar da dahildir. Genel bakışta hariç tutulan repolar özete girmez.
+
+Her repoda varsayılan daldaki en son 100 commit’in tüm yazarları kapsanır. Örneklem sınırından, eski analizden veya sayı bilgisinin eksikliğinden etkilenen dönemlerde doğrulanmış alt sınır ≥ ile, bilinmeyen sayı — ile gösterilir. Dönemlerden biri eksikse fark hesaplanmaz. İzleme verisi yalnızca profildeki görünür repolar için IndexedDB’den okunur. Son yedi gün içindeki ilk ve son kayıtların zamanları ayrıca gösterilir. Haftalık ekranın stilleri `src/app/weekly.css` dosyasındadır.
+
 ## Nerede kalmıştım?
 
 Son commit tarihi profil analizinden gelir. Push tarihi commit yerine kullanılmaz. Tarama kullanıcı isteğiyle tek repo veya en fazla beş repo için sıralı çalışır. İlk 50 açık iş güncellenme sırasıyla alınır. PR’lar issue sayısına dahil edilmez. İlk 100 dal içinde varsayılan dal ve aynı commit’teki dallar atlanır. Kısmi veriler işaretlenir. Kota azalınca yeni istek başlatılmaz.

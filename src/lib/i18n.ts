@@ -1,6 +1,56 @@
 export type Locale = "tr" | "en";
 
 export const translations = {
+  "weekly.title": { tr: "Haftalık özet", en: "Weekly digest" },
+  "weekly.period": { tr: "Son 7 gün", en: "Last 7 days" },
+  "weekly.previous": { tr: "Önceki 7 gün", en: "Previous 7 days" },
+  "weekly.commits": { tr: "Commit", en: "Commits" },
+  "weekly.days": { tr: "Aktif gün", en: "Active days" },
+  "weekly.projects": { tr: "Aktif repo", en: "Active repos" },
+  "weekly.new": { tr: "Yeni repo", en: "New repos" },
+  "weekly.created": { tr: "Yeni", en: "New" },
+  "weekly.breakdown": { tr: "Haftanın projeleri", en: "Projects this week" },
+  "weekly.repo": { tr: "Repo", en: "Repository" },
+  "weekly.change": { tr: "Haftalık fark", en: "Weekly change" },
+  "weekly.priorDay": { tr: "7 gün öncesine göre", en: "vs. 7 days ago" },
+  "weekly.pick": { tr: "Güne göre filtrelemek için grafikten bir gün seç.", en: "Select a day on the chart to filter projects." },
+  "weekly.reset": { tr: "Tüm hafta", en: "Full week" },
+  "weekly.more": { tr: "Tüm projeleri göster", en: "Show all projects" },
+  "weekly.less": { tr: "Daha az göster", en: "Show fewer" },
+  "weekly.scope": {
+    tr: "Profilin kendi repolarındaki tüm yazarlar · Varsayılan dalda son 100 commit",
+    en: "All authors in owned repositories · Latest 100 commits per default branch",
+  },
+  "weekly.asOf": { tr: "Analiz", en: "Analyzed" },
+  "weekly.excluded": { tr: "{n} repo hariç", en: "{n} excluded" },
+  "weekly.partial": {
+    tr: "Bazı günlerin kayıtları eksik. ≥ bilinen en düşük sayıyı, — doğrulanamayan değerleri gösterir. Eksik dönemler için fark hesaplanmaz.",
+    en: "Some days have incomplete records. ≥ marks a lower bound and — marks an unknown value. Changes require complete periods.",
+  },
+  "weekly.empty": {
+    tr: "Bu dönemde commit veya yeni repo yok.",
+    en: "No commits or new repositories in this period.",
+  },
+  "weekly.missing": {
+    tr: "Bu dönemde etkinlik olup olmadığını doğrulayacak kadar kayıt yok.",
+    en: "There are too few records to confirm activity in this period.",
+  },
+  "weekly.allExcluded": {
+    tr: "Tüm repolar hariç tutuldu. Genel bakıştan tekrar dahil edebilirsin.",
+    en: "All repositories are excluded. Include them again in Overview.",
+  },
+  "weekly.watch": { tr: "İzlenen repolarda değişim", en: "Changes in watched repositories" },
+  "weekly.interval": { tr: "Bu dönemdeki ilk ve son kontrol arasında", en: "Between the first and last checks in this period" },
+  "weekly.release": { tr: "Son sürüm", en: "Latest release" },
+  "weekly.noChange": { tr: "Sayılar ve son sürüm değişmedi", en: "Counts and latest release unchanged" },
+  "weekly.needChecks": {
+    tr: "{n} repo için bu dönemde iki kontrol kaydı henüz yok.",
+    en: "Fewer than two checks in this period for {n} watched repositories.",
+  },
+  "weekly.storage": {
+    tr: "Bu tarayıcıdaki izleme kayıtlarına erişilemedi. Commit özeti profil analizinden hesaplandı.",
+    en: "Local watch history is unavailable. Commit totals come from the profile analysis.",
+  },
   "resume.title": { tr: "Nerede kalmıştım?", en: "Where was I?" },
   "resume.intro": {
     tr: "Repolar son commit’e göre sıralı. Açık PR, issue ve dalları kontrol ederek devam edebileceğin işleri bul.",

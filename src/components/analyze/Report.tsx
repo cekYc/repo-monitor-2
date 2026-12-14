@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import {
   Activity,
   ArrowUpRight,
+  CalendarRange,
   ChartColumn,
   Download,
   FlaskConical,
@@ -21,12 +22,15 @@ import type { UserAnalysis } from "@/lib/github";
 import Overview, { languageTotals } from "./Overview";
 import RepoGrid from "./RepoGrid";
 import SecondaryPanels from "./SecondaryPanels";
+import WeeklyDigest from "./WeeklyDigest";
 
-export type View = "overview" | "activity" | "quality" | "insights" | "persona" | "tools" | "resume";
+export type View = "overview" | "activity" | "quality" | "insights" | "persona" | "tools" | "resume" | "weekly";
 
 import { downloadPng } from "@/lib/export-png";
 
-export default function Report({ analysis, sample }: { analysis: UserAnalysis; sample: boolean }) {
+export default function Report({ analysis, sample, analyzedAt }: {
+  analysis: UserAnalysis; sample: boolean; analyzedAt: number | null;
+}) {
   const { t, locale } = useLocale();
   const tr = locale === "tr";
   const fmt = useFormat();
@@ -65,6 +69,7 @@ export default function Report({ analysis, sample }: { analysis: UserAnalysis; s
     ["insights", ChartColumn, t("panels.insights")],
     ["persona", UserRound, t("panels.persona")],
     ["tools", Wrench, t("panels.tools")],
+    ["weekly", CalendarRange, t("weekly.title")],
     ["resume", History, t("resume.title")],
   ] as const;
 
@@ -129,7 +134,7 @@ export default function Report({ analysis, sample }: { analysis: UserAnalysis; s
         <div className="view-tabs" data-no-export>
           {tabs.map(([id, Icon, title]) =>
             sample && (id === "persona" || id === "tools") ? null : (
-              <button key={id} className={id === "resume" ? "resume-tab" : undefined}
+              <button key={id} className={id === "resume" || id === "weekly" ? id + "-tab" : undefined}
                 aria-pressed={view === id} onClick={() => setView(id)}>
                 <Icon size={16} />
                 {title}
@@ -160,6 +165,10 @@ export default function Report({ analysis, sample }: { analysis: UserAnalysis; s
           isSample={sample}
         />
       </div>
+      {view === "weekly" && (
+        <WeeklyDigest key={workspace} owner={user.login} repos={active} sample={sample}
+          excluded={repos.length - active.length} analyzedAt={analyzedAt} />
+      )}
       <SecondaryPanels view={view} analysis={analysis} included={active} sample={sample} />
     </div>
   );

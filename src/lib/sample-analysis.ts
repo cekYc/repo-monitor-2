@@ -159,6 +159,7 @@ function buildRepo(seed: RepoSeed): RepoInfo {
       developmentDensity: Math.round((seed.activeDays / totalDurationDays) * 100) / 100,
       commitDates: [],
       commitsByDate,
+      commitSampleTruncated: false,
       projectScore: seed.score,
       totalCommits: seed.commits,
       commitsLastMonth: seed.commitsLastMonth,

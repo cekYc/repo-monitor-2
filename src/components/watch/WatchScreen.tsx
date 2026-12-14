@@ -5,7 +5,6 @@ import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
 import { getRecentSearches, type RecentSearch } from "@/lib/recent";
 import WatchButton from "../WatchButton";
-import TimeMachine from "./TimeMachine";
 import { Switch } from "../ui/ReportParts";
 import {
   Bookmark,
@@ -14,6 +13,7 @@ import {
   ArrowUpRight,
   Star,
   Trash2,
+  ChevronDown,
   History,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -29,7 +29,7 @@ import {
   buildRepoSnapshotData,
   buildUserSnapshotData,
   computeDiff,
-  differentScope,
+  getLatestSnapshot,
   getSnapshots,
   listWatches,
   removeWatch,
@@ -46,57 +46,49 @@ interface ItemState {
   snapshots: Snapshot[];
   diff: WatchDiff | null;
   baseline: boolean;
-  scopeChanged: boolean;
-  stale?: boolean;
   checking: boolean;
   error: ErrorCode | null;
 }
 
 const BYTE_METRICS = new Set(["totalBytes"]);
 
-async function readHistory(watch: WatchItem) {
-  const snapshots = (await getSnapshots(watch.id)).filter(
-    (s) => s.type === watch.type && s.timestamp >= watch.addedAt,
-  );
-  const latest = snapshots.at(-1);
-  const previous = snapshots.at(-2);
-  const scopeChanged = !!previous && !!latest && differentScope(previous, latest);
-  return {
-    snapshots,
-    scopeChanged,
-    baseline: snapshots.length === 1,
-    diff: previous && latest && !scopeChanged ? computeDiff(previous, latest) : null,
-  };
-}
-
-async function loadWatchItems(): Promise<ItemState[]> {
-  const watches = await listWatches();
-  return Promise.all(watches.map(async (watch) => ({
-    watch,
-    ...(await readHistory(watch)),
-    checking: false,
-    error: null,
-  })));
-}
-
-/** The row compares consecutive checks. The expanded view uses a chosen date. */
+/** The Watch screen: what changed since the last check, per tracked item.
+ *
+ *  Strictly about change over time — the current-state read lives on Analyze,
+ *  so the two screens never say the same thing twice. */
 export default function WatchScreen() {
   const { t, locale } = useLocale();
   const [items, setItems] = useState<ItemState[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [storageError, setStorageError] = useState(false);
   const [checkingAll, setCheckingAll] = useState(false);
   const [recent, setRecent] = useState<RecentSearch[]>([]);
   const [filter, setFilter] = useState<"all" | "changed" | "repo" | "user">("all");
   const mounted = useRef(true);
 
-  const showItems = useCallback((states: ItemState[]) => {
+  const load = useCallback(async () => {
+    setRecent(
+      getRecentSearches()
+        .filter((r) => !r.username.includes("/"))
+        .slice(0, 4),
+    );
+    const watches = await listWatches().catch(() => [] as WatchItem[]);
+    const states = await Promise.all(
+      watches.map(async (watch) => {
+        const snapshots = await getSnapshots(watch.id);
+        return {
+          watch,
+          snapshots,
+          diff:
+            snapshots.length >= 2
+              ? computeDiff(snapshots[snapshots.length - 2], snapshots[snapshots.length - 1])
+              : null,
+          baseline: snapshots.length === 1,
+          checking: false,
+          error: null,
+        } satisfies ItemState;
+      }),
+    );
     if (mounted.current) {
-      setRecent(
-        getRecentSearches()
-          .filter((r) => !r.username.includes("/"))
-          .slice(0, 4),
-      );
       setItems(states);
       setLoaded(true);
     }
@@ -104,11 +96,13 @@ export default function WatchScreen() {
 
   useEffect(() => {
     mounted.current = true;
-    void loadWatchItems().then(showItems).catch(() => setStorageError(true));
+    void (async () => {
+      await load();
+    })();
     return () => {
       mounted.current = false;
     };
-  }, [showItems]);
+  }, [load]);
 
   const patch = (id: string, changes: Partial<ItemState>) =>
     setItems((prev) => prev.map((it) => (it.watch.id === id ? { ...it, ...changes } : it)));
@@ -117,39 +111,53 @@ export default function WatchScreen() {
     async (id: string) => {
       const item = items.find((it) => it.watch.id === id);
       if (!item) return;
-      patch(id, { checking: true, error: null, stale: false });
+      patch(id, { checking: true, error: null });
 
       try {
-        const { watch } = item;
-        const [owner, repo] = watch.label.split("/");
-        const url = watch.type === "user"
-          ? "/api/analyze?" + new URLSearchParams({ username: watch.label })
-          : "/api/repo-analysis?" + new URLSearchParams({ owner, repo });
-        const res = await fetch(url, { headers: tokenHeaders() });
-        const payload = await res.json();
-        if (!res.ok) {
-          const error = codeFromResponse(payload, res.status);
-          patch(id, { checking: false, error });
-          return error;
+        const previous = await getLatestSnapshot(id);
+        let snapshot: Omit<Snapshot, "id">;
+
+        if (item.watch.type === "user") {
+          const res = await fetch(`/api/analyze?username=${encodeURIComponent(item.watch.label)}`, {
+            headers: tokenHeaders(),
+          });
+          const payload = await res.json();
+          if (!res.ok) {
+            patch(id, { checking: false, error: codeFromResponse(payload, res.status) });
+            return;
+          }
+          snapshot = {
+            watchId: id,
+            type: "user",
+            timestamp: Date.now(),
+            data: buildUserSnapshotData(payload as UserAnalysis),
+          };
+        } else {
+          const [owner, repo] = item.watch.label.split("/");
+          const res = await fetch(
+            `/api/repo-analysis?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(repo)}`,
+            { headers: tokenHeaders() },
+          );
+          const payload = await res.json();
+          if (!res.ok) {
+            patch(id, { checking: false, error: codeFromResponse(payload, res.status) });
+            return;
+          }
+          snapshot = {
+            watchId: id,
+            type: "repo",
+            timestamp: Date.now(),
+            data: buildRepoSnapshotData(payload as RepoDeepAnalysis),
+          };
         }
-        // The API refreshes stale entries asynchronously. Don't record that
-        // older payload under today's timestamp or launch an automatic retry.
-        if (res.headers.get("X-Cache") === "STALE") {
-          patch(id, { checking: false, stale: true });
-          return;
-        }
-        await saveSnapshot(watch, {
-          watchId: id,
-          type: watch.type,
-          timestamp: Date.now(),
-          data: watch.type === "user"
-            ? buildUserSnapshotData(payload as UserAnalysis)
-            : buildRepoSnapshotData(payload as RepoDeepAnalysis),
-        });
-        const history = await readHistory(item.watch);
+
+        await saveSnapshot(snapshot);
+        const snapshots = await getSnapshots(id);
         if (!mounted.current) return;
         patch(id, {
-          ...history,
+          snapshots,
+          diff: previous ? computeDiff(previous, snapshot as Snapshot) : null,
+          baseline: snapshots.length === 1,
           checking: false,
           error: null,
         });
@@ -165,8 +173,7 @@ export default function WatchScreen() {
     // Sequential on purpose: a burst of checks is the fastest way to burn the
     // hourly quota the rest of the app depends on.
     for (const it of items) {
-      const error = await checkOne(it.watch.id);
-      if (!mounted.current || error === "rate_limit" || error === "bad_credentials") break;
+      await checkOne(it.watch.id);
     }
     setCheckingAll(false);
   }, [items, checkOne]);
@@ -177,7 +184,6 @@ export default function WatchScreen() {
     setItems((prev) => prev.filter((it) => it.watch.id !== id));
   }, []);
 
-  if (storageError) return <p role="alert" className="notice">{t("watch.storageError")}</p>;
   if (!loaded) {
     return (
       <div className="space-y-3">
@@ -227,7 +233,7 @@ export default function WatchScreen() {
                       type="user"
                       label={r.username}
                       avatarUrl={r.avatarUrl}
-                      onChange={() => void loadWatchItems().then(showItems).catch(() => setStorageError(true))}
+                      onChange={() => void load()}
                     />
                   </div>
                 ))}
@@ -294,7 +300,7 @@ export default function WatchScreen() {
               key={item.watch.id}
               item={item}
               t={t}
-              busy={busy}
+              busy={checkingAll}
               locale={locale}
               onCheck={() => checkOne(item.watch.id)}
               onRemove={() => remove(item.watch.id)}
@@ -350,10 +356,6 @@ function WatchCard({
         <div className="watch-changes">
           {error ? (
             <p className="t-caption text-danger">{t(errorTitleKey(error))}</p>
-          ) : item.stale ? (
-            <p className="t-caption text-muted" role="status">{t("time.refreshing")}</p>
-          ) : item.scopeChanged ? (
-            <p className="t-caption text-muted">{t("time.scopeChanged")}</p>
           ) : baseline ? (
             <p className="t-caption text-muted">{t("watch.baseline")}</p>
           ) : !diff ? (
@@ -367,7 +369,6 @@ function WatchCard({
                   {t("watch.newRelease")} {diff.newReleaseTag}
                 </Delta>
               )}
-              {diff.pushed && <Delta tone="accent">{t("watch.push")}</Delta>}
               {diff.addedRepos.length > 0 && (
                 <Delta tone="up">
                   +{diff.addedRepos.length} {t("watch.newRepos")}
@@ -392,7 +393,7 @@ function WatchCard({
                     className="w-1.5 h-1.5 rounded-full"
                     style={{ background: getLanguageColor(s.name, 0) }}
                   />
-                  {s.name} {s.before == null ? "—" : s.before.toFixed(0) + "%"}→{s.after == null ? "—" : s.after.toFixed(0) + "%"}
+                  {s.name} {s.before.toFixed(0)}→{s.after.toFixed(0)}%
                 </span>
               ))}
             </div>
@@ -434,12 +435,13 @@ function WatchCard({
                 {checking ? t("watch.checking") : t("watch.checkNow")}
               </button>
               <button
-                className="btn btn-ghost btn-sm time-toggle"
+                className="tool"
+                disabled={!last}
+                aria-label={tr ? "Kontrol geçmişi" : "Check history"}
                 aria-expanded={expanded}
                 onClick={() => setExpanded(!expanded)}
               >
-                <History size={15} />
-                {t("time.title")}
+                <ChevronDown size={16} />
               </button>
               <button
                 title={t("watch.remove")}
@@ -454,43 +456,47 @@ function WatchCard({
           )}
         </div>
       </div>
-      {expanded && (
-        <TimeMachine watch={watch} snapshots={snapshots}>
-          <div className="snapshot-table">
-            {[...snapshots].reverse().map(({ id, data, timestamp }) => (
-              <dl key={id}>
-                <div>
-                  <dt>{t("time.check")}</dt>
-                  <dd>
-                    {new Date(timestamp).toLocaleString(fmt.tag, {
-                      dateStyle: "short",
-                      timeStyle: "medium",
-                    })}
-                  </dd>
-                </div>
-                {("repoCount" in data
-                  ? [
-                      [t("metric.repoCount"), fmt.num(data.repoCount)],
-                      [t("metric.totalStars"), fmt.num(data.totalStars)],
-                      [t("metric.totalForks"), fmt.num(data.totalForks)],
-                      [t("metric.totalBytes"), formatBytes(data.totalBytes)],
-                    ]
-                  : [
-                      [t("metric.totalStars"), fmt.num(data.stars)],
-                      [t("metric.totalForks"), fmt.num(data.forks)],
-                      [t("metric.openIssues"), fmt.num(data.openIssues)],
-                      [t("metric.openPRs"), fmt.num(data.openPRs)],
-                    ]
-                ).map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            ))}
+      {expanded && last && (
+        <div className="snapshot-table">
+          <div>
+            <History size={16} />
+            <b>
+              {snapshots.length} {t("watch.snapshots")}
+            </b>
           </div>
-        </TimeMachine>
+          {[...snapshots].reverse().map(({ data, timestamp }, i) => (
+            <dl key={i}>
+              <div>
+                <dt>{tr ? "Kontrol" : "Check"}</dt>
+                <dd>
+                  {new Date(timestamp).toLocaleString(fmt.tag, {
+                    dateStyle: "short",
+                    timeStyle: "short",
+                  })}
+                </dd>
+              </div>
+              {("repoCount" in data
+                ? [
+                    [t("metric.repoCount"), fmt.num(data.repoCount)],
+                    [t("metric.totalStars"), fmt.num(data.totalStars)],
+                    [t("metric.totalForks"), fmt.num(data.totalForks)],
+                    [t("metric.totalBytes"), formatBytes(data.totalBytes)],
+                  ]
+                : [
+                    [t("metric.totalStars"), fmt.num(data.stars)],
+                    [t("metric.totalForks"), fmt.num(data.forks)],
+                    [t("metric.openIssues"), fmt.num(data.openIssues)],
+                    [t("metric.openPRs"), fmt.num(data.openPRs)],
+                  ]
+              ).map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          ))}
+        </div>
       )}
     </article>
   );

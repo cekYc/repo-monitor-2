@@ -15,7 +15,6 @@ export interface WatchItem {
 }
 
 export interface UserSnapshotData {
-  analysisScope?: UserAnalysis["analysisScope"]; // Unknown on older checks.
   repoCount: number;
   totalStars: number;
   totalForks: number;
@@ -57,9 +56,10 @@ export interface Snapshot {
 // ---------------------------------------------------------------------------
 
 const DB_NAME = "repo-monitor-db";
+const DB_VERSION = 1;
 const STORE_WATCHES = "watches";
 const STORE_SNAPSHOTS = "snapshots";
-export const MAX_SNAPSHOTS_PER_ITEM = 60;
+const MAX_SNAPSHOTS_PER_ITEM = 60;
 
 function isBrowser(): boolean {
   return typeof window !== "undefined" && "indexedDB" in window;
@@ -74,9 +74,7 @@ function openDb(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise;
 
   dbPromise = new Promise((resolve, reject) => {
-    // Both local schema versions have the same watch and snapshot stores.
-    // Read the installed version without downgrading a newer database.
-    const req = indexedDB.open(DB_NAME);
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(STORE_WATCHES)) {
@@ -90,18 +88,8 @@ function openDb(): Promise<IDBDatabase> {
         snap.createIndex("watchId", "watchId", { unique: false });
       }
     };
-    req.onsuccess = () => {
-      const db = req.result;
-      db.onversionchange = () => {
-        db.close();
-        dbPromise = null;
-      };
-      resolve(db);
-    };
-    req.onerror = () => {
-      dbPromise = null;
-      reject(req.error);
-    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
   });
 
   return dbPromise;
@@ -117,8 +105,8 @@ function tx<T>(
       new Promise<T>((resolve, reject) => {
         const transaction = db.transaction(store, mode);
         const request = run(transaction.objectStore(store));
-        transaction.oncomplete = () => resolve(request.result);
-        transaction.onabort = () => reject(transaction.error);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
       })
   );
 }
@@ -190,24 +178,9 @@ export async function isWatched(id: string): Promise<boolean> {
 // Snapshot CRUD
 // ---------------------------------------------------------------------------
 
-export async function saveSnapshot(watch: WatchItem, snap: Omit<Snapshot, "id">): Promise<void> {
-  const db = await openDb();
-  await new Promise<void>((resolve, reject) => {
-    const transaction = db.transaction([STORE_WATCHES, STORE_SNAPSHOTS], "readwrite");
-    const source = transaction.objectStore(STORE_WATCHES).get(watch.id);
-    const snapshots = transaction.objectStore(STORE_SNAPSHOTS);
-    source.onsuccess = () => {
-      // Do not attach an in-flight response to a removed or re-added watch.
-      if (source.result?.addedAt !== watch.addedAt || snap.timestamp < watch.addedAt) return;
-      snapshots.add(snap);
-      const keys = snapshots.index("watchId").getAllKeys(watch.id);
-      keys.onsuccess = () => {
-        for (const id of keys.result.slice(0, -MAX_SNAPSHOTS_PER_ITEM)) snapshots.delete(id);
-      };
-    };
-    transaction.oncomplete = () => resolve();
-    transaction.onabort = () => reject(transaction.error);
-  });
+export async function saveSnapshot(snap: Omit<Snapshot, "id">): Promise<void> {
+  await tx(STORE_SNAPSHOTS, "readwrite", (s) => s.add(snap));
+  await pruneSnapshots(snap.watchId);
 }
 
 export async function getSnapshots(watchId: string): Promise<Snapshot[]> {
@@ -223,13 +196,35 @@ export async function getSnapshots(watchId: string): Promise<Snapshot[]> {
   });
 }
 
+export async function getLatestSnapshot(
+  watchId: string
+): Promise<Snapshot | null> {
+  const snaps = await getSnapshots(watchId);
+  return snaps.length ? snaps[snaps.length - 1] : null;
+}
+
+async function pruneSnapshots(watchId: string): Promise<void> {
+  const snaps = await getSnapshots(watchId);
+  if (snaps.length <= MAX_SNAPSHOTS_PER_ITEM) return;
+  const toDelete = snaps.slice(0, snaps.length - MAX_SNAPSHOTS_PER_ITEM);
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction(STORE_SNAPSHOTS, "readwrite");
+    const store = transaction.objectStore(STORE_SNAPSHOTS);
+    for (const s of toDelete) {
+      if (s.id != null) store.delete(s.id);
+    }
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Snapshot builders (from API payloads)
 // ---------------------------------------------------------------------------
 
 export function buildUserSnapshotData(a: UserAnalysis): UserSnapshotData {
   return {
-    analysisScope: a.analysisScope,
     repoCount: a.totalRepos,
     totalStars: a.repos.reduce((s, r) => s + r.stargazers_count, 0),
     totalForks: a.repos.reduce((s, r) => s + r.forks_count, 0),
@@ -276,8 +271,8 @@ export interface MetricDelta {
 
 export interface LanguageShift {
   name: string;
-  before?: number;
-  after?: number;
+  before: number;
+  after: number;
 }
 
 export interface WatchDiff {
@@ -288,7 +283,6 @@ export interface WatchDiff {
   addedRepos: string[];
   removedRepos: string[];
   newReleaseTag: string | null;
-  pushed: boolean;
   languageShifts: LanguageShift[];
 }
 
@@ -296,37 +290,24 @@ function metric(key: string, before: number, after: number): MetricDelta {
   return { key, before, after, delta: after - before };
 }
 
-export function differentScope(prev: Snapshot, curr: Snapshot): boolean {
-  const before = "repoCount" in prev.data && prev.data.analysisScope;
-  const after = "repoCount" in curr.data && curr.data.analysisScope;
-  return !!before && !!after && before !== after;
-}
-
 function languageShifts(
   before: { name: string; value: number }[],
-  after: { name: string; value: number }[],
-  includeUnchanged: boolean,
+  after: { name: string; value: number }[]
 ): LanguageShift[] {
   const beforeMap = new Map(before.map((l) => [l.name, l.value]));
   const afterMap = new Map(after.map((l) => [l.name, l.value]));
   const names = new Set([...beforeMap.keys(), ...afterMap.keys()]);
   const shifts: LanguageShift[] = [];
   for (const name of names) {
-    const b = beforeMap.get(name);
-    const a = afterMap.get(name);
-    // A language outside the six stored entries has an unknown share.
-    if (includeUnchanged || a === undefined || b === undefined || Math.abs(a - b) >= 0.5) {
-      shifts.push({ name, before: b, after: a });
-    }
+    const b = beforeMap.get(name) ?? 0;
+    const a = afterMap.get(name) ?? 0;
+    // Only surface meaningful shifts (≥0.5 percentage points).
+    if (Math.abs(a - b) >= 0.5) shifts.push({ name, before: b, after: a });
   }
-  const byChange = (s: LanguageShift) => Math.abs((s.after ?? 0) - (s.before ?? 0));
-  return shifts.sort((x, y) => includeUnchanged
-    ? (y.after ?? -1) - (x.after ?? -1)
-    : byChange(y) - byChange(x));
+  return shifts.sort((x, y) => Math.abs(y.after - y.before) - Math.abs(x.after - x.before));
 }
 
-/** The compact watch row hides unchanged values. Time Machine needs both endpoints. */
-export function computeDiff(prev: Snapshot, curr: Snapshot, includeUnchanged = false): WatchDiff {
+export function computeDiff(prev: Snapshot, curr: Snapshot): WatchDiff {
   if (prev.type === "user" && curr.type === "user") {
     const b = prev.data as UserSnapshotData;
     const a = curr.data as UserSnapshotData;
@@ -340,19 +321,18 @@ export function computeDiff(prev: Snapshot, curr: Snapshot, includeUnchanged = f
       metric("totalForks", b.totalForks, a.totalForks),
       metric("followers", b.followers, a.followers),
       metric("totalBytes", b.totalBytes, a.totalBytes),
-    ];
-    const shifts = languageShifts(b.topLanguages, a.topLanguages, false);
+    ].filter((m) => m.delta !== 0);
+    const shifts = languageShifts(b.topLanguages, a.topLanguages);
     return {
       type: "user",
       sinceTimestamp: prev.timestamp,
-      metrics: includeUnchanged ? metrics : metrics.filter((m) => m.delta !== 0),
+      metrics,
       addedRepos,
       removedRepos,
       newReleaseTag: null,
-      pushed: false,
-      languageShifts: includeUnchanged ? languageShifts(b.topLanguages, a.topLanguages, true) : shifts,
+      languageShifts: shifts,
       hasChanges:
-        metrics.some((m) => m.delta !== 0) ||
+        metrics.length > 0 ||
         addedRepos.length > 0 ||
         removedRepos.length > 0 ||
         shifts.length > 0,
@@ -369,8 +349,8 @@ export function computeDiff(prev: Snapshot, curr: Snapshot, includeUnchanged = f
     metric("openPRs", b.openPRs, a.openPRs),
     metric("releaseCount", b.releaseCount, a.releaseCount),
     metric("contributorCount", b.contributorCount, a.contributorCount),
-  ];
-  const shifts = languageShifts(b.topLanguages, a.topLanguages, false);
+  ].filter((m) => m.delta !== 0);
+  const shifts = languageShifts(b.topLanguages, a.topLanguages);
   const newReleaseTag =
     a.latestReleaseTag && a.latestReleaseTag !== b.latestReleaseTag
       ? a.latestReleaseTag
@@ -379,13 +359,12 @@ export function computeDiff(prev: Snapshot, curr: Snapshot, includeUnchanged = f
   return {
     type: "repo",
     sinceTimestamp: prev.timestamp,
-    metrics: includeUnchanged ? metrics : metrics.filter((m) => m.delta !== 0),
+    metrics,
     addedRepos: [],
     removedRepos: [],
     newReleaseTag,
-    pushed,
-    languageShifts: includeUnchanged ? languageShifts(b.topLanguages, a.topLanguages, true) : shifts,
+    languageShifts: shifts,
     hasChanges:
-      metrics.some((m) => m.delta !== 0) || shifts.length > 0 || !!newReleaseTag || pushed,
+      metrics.length > 0 || shifts.length > 0 || !!newReleaseTag || pushed,
   };
 }

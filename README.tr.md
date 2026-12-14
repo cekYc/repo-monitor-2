@@ -27,6 +27,7 @@ GitHub kullanıcılarının **kendi yazdığı** repolarını analiz eden, her p
 ## Özellikler
 
 ### 📌 Takip & İzleme _(yeni)_
+- **Zaman makinesi** — İzleme listesinde bir profilin veya reponun kayıtlı tarihini seçerek son kontrolle karşılaştır. Geçmiş takibe başladığın gün başlar ve bu tarayıcıdaki son 60 kontrolle sınırlıdır. Bugün kayıt yoksa “Şimdi kontrol et” ile yenileyebilirsin.
 - **İzleme Listesi** — Herhangi bir kullanıcıyı veya repoyu "izle"; liste tarayıcında (IndexedDB) tutulur, hesap gerekmez
 - **Değişim Diff'i** — Her kontrol bir snapshot olarak kaydedilir ve bir öncekiyle karşılaştırılır: yeni repolar, yıldız/fork artışı, yeni sürümler, açık issue/PR değişimleri ve dil oranı kaymaları kompakt değişim rozetleri olarak görünür
 - **Başlangıç → Değişim** — İlk kontrol başlangıç noktasını kaydeder; sonraki kontroller tam olarak neyin değiştiğini gösterir

@@ -701,8 +701,8 @@ export const translations = {
   // ── Watch ─────────────────────────────────────────────────────────────────
   "watch.title": { tr: "İzleme listesi", en: "Watchlist" },
   "watch.subtitle": {
-    tr: "Her kontrol, bir öncekiyle karşılaştırılır.",
-    en: "Every check is compared against the previous one.",
+    tr: "Son değişimleri gör veya geçmiş bir kontrolle karşılaştır.",
+    en: "See recent changes or compare with an earlier check.",
   },
   "watch.checkAll": { tr: "Tümünü kontrol et", en: "Check all" },
   "watch.checking": { tr: "Kontrol ediliyor…", en: "Checking…" },
@@ -734,6 +734,62 @@ export const translations = {
     en: "Open a profile or repository and select Watch. Changes appear after your first check.",
   },
   "watch.emptyCta": { tr: "Profil veya repo ara", en: "Find a profile or repo" },
+  "watch.storageError": {
+    tr: "İzleme kayıtlarına erişilemedi. Tarayıcının site verilerine izin verdiğini kontrol et.",
+    en: "Could not access watch history. Check that your browser allows site data.",
+  },
+  "watch.push": { tr: "Yeni push", en: "New push" },
+  "time.title": { tr: "Zaman makinesi", en: "Time Machine" },
+  "time.tracked": { tr: "Takip başlangıcı", en: "Tracking since" },
+  "time.earliest": { tr: "En eski kayıt", en: "Oldest record" },
+  "time.retention": {
+    tr: "Geçmiş takibe aldığın gün başlar. Bu tarayıcıda yalnızca son {limit} kontrol saklanır.",
+    en: "History starts when you begin tracking. This browser keeps the last {limit} checks.",
+  },
+  "time.compareFrom": { tr: "Karşılaştırma tarihi", en: "Compare from" },
+  "time.latest": { tr: "Son kontrol", en: "Latest check" },
+  "time.refreshing": {
+    tr: "Önbellek yenileniyor. Eski veri kaydedilmedi. Biraz sonra tekrar kontrol et.",
+    en: "The cache is refreshing. No outdated data was saved. Check again shortly.",
+  },
+  "time.older": { tr: "Daha eski kayıt", en: "Older record" },
+  "time.newer": { tr: "Daha yeni kayıt", en: "Newer record" },
+  "time.stale": {
+    tr: "Bugün henüz kontrol yapılmadı. Güncel değerler için “Şimdi kontrol et”i seç.",
+    en: "No check yet today. Select “Check now” to update the comparison.",
+  },
+  "time.oneRecord": {
+    tr: "İlk kayıt hazır. Yeni bir kontrol yaptığında bu tarihle karşılaştırabilirsin.",
+    en: "First record saved. Run another check to compare it with this date.",
+  },
+  "time.pruned": {
+    tr: "Seçtiğin kayıt artık saklanmıyor. En eski mevcut kayıt seçildi.",
+    en: "Your selected record expired. The oldest available record is now selected.",
+  },
+  "time.scopeChanged": {
+    tr: "Bu iki kontrolün özel repo kapsamı farklı. Aynı kapsamdaki bir kaydı seç.",
+    en: "These checks have different private repository access. Choose a record with the same visibility.",
+  },
+  "time.scopeUnknown": {
+    tr: "Eski kayıtlarda özel repo erişimi belirtilmemiş. Erişim değişiklikleri toplamları etkileyebilir.",
+    en: "Older records do not specify private repository access. Changes in access may affect totals.",
+  },
+  "time.values": { tr: "Değerler", en: "Metrics" },
+  "time.before": { tr: "Seçilen", en: "Selected" },
+  "time.delta": { tr: "Fark", en: "Change" },
+  "time.languages": { tr: "Dil payları", en: "Language shares" },
+  "time.languageHint": {
+    tr: "Her kontrolde ilk altı dil kaydedilir. “—” o dilin payının kaydedilmediğini gösterir.",
+    en: "Each check saves the top six languages. “—” means the share was not recorded.",
+  },
+  "time.added": { tr: "Listeye giren repo", en: "Repos added to the list" },
+  "time.removed": { tr: "Listeden çıkan repo", en: "Repos no longer listed" },
+  "time.release": { tr: "Son sürüm", en: "Latest release" },
+  "time.pushed": { tr: "Son push", en: "Last push" },
+  "time.history": { tr: "Kontrol geçmişi", en: "Check history" },
+  "time.check": { tr: "Kontrol", en: "Check" },
+  "time.size": { tr: "Repo boyutu", en: "Repository size" },
+  "time.stars": { tr: "Kontrol başına yıldız sayısı", en: "Star count at each check" },
 
   // ── Compare ───────────────────────────────────────────────────────────────
   "compare.pageTitle": { tr: "İki geliştiriciyi karşılaştır", en: "Compare two developers" },

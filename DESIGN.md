@@ -28,7 +28,17 @@ Hesap menüsünde GitHub girişi, çıkış, kota, kişisel erişim anahtarı ve
 - **İçgörüler** son 30 gündeki etkinliği, ortalamaları ve proje sıralamalarını bir araya getirir. Özetten çıkarılan repolar varsa tüm projelere geçilebilir. Hesap sahibinin profil görünürlüğü raporu her zaman tam profili kullanır.
 - **Persona** saat ve haftanın günü dağılımlarını UTC üzerinden gösterir. **Araçlar** içinde rozet, organizasyon, uzantı taraması ve öneriler seçildikçe yüklenir.
 - **Karşılaştır** iki profilin değerlerini aynı satırlarda gösterir. Ayrıntı satırları açılabilir. PNG tüm ayrıntıları içerir.
-- **İzleme listesi** son değişiklikleri ilk sırada gösterir. Bir kaydın geçmişi o satırın altına açılır. Silme işlemi ikinci bir seçim gerektirir.
+- **İzleme listesi** satırlarında son iki kontrolün farkı görünür. Zaman makinesi satırın altına açılır. Silme işlemi ikinci bir seçim gerektirir.
+
+## Zaman makinesi
+
+İzlenen her profil ve repo için karşılaştırma, tarayıcıdaki en eski kullanılabilir kayıt ve son kontrolle başlar. Tarih menüsü yalnızca kayıtlı saatleri listeler. Yıldız grafiğindeki her sütun tek bir kontrolü temsil eder. Geçmiş bir sütunu seçmek karşılaştırma tarihini değiştirir. Kontrol geçmişi tablosu ayrıca açılabilir.
+
+Takibe başlama tarihi ve saklanan en eski kaydın tarihi ayrı gösterilir. Her öğenin en yeni 60 kontrolü tutulur. Kullanıcı yeni bir kontrol yaptığında seçimi korunur. Seçili kayıt artık saklanmıyorsa ekran bunu açıklar. Sonuçlar ilk altı dili kapsar, listede bulunmayan dilin payı bilinmiyor olarak gösterilir. Özel repo kapsamları farklı olan iki profil kaydı arasında fark hesaplanmaz.
+
+Geçmişi açmak, tarih seçmek ve grafikle etkileşmek GitHub isteği oluşturmaz. Elle başlatılan kontroller mevcut önbelleği kullanır. Yenilenmekte olan eski yanıtlar yeni kayıt oluşturmaz. Kota veya kimlik hatasında toplu kontrol durur.
+
+Yerel üretim derlemesiyle Playwright senaryolarını çalıştırmak için önce `npx playwright install chromium`, ardından `npm run test:e2e` kullanılabilir. Kurulu Edge ile çalıştırmak için PowerShell’de `$env:PLAYWRIGHT_CHANNEL = 'msedge'` seçilebilir. Testler ayrı tarayıcı oturumlarında kontrollü API yanıtlarıyla çalışır.
 
 ## Görsel dil
 

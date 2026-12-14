@@ -35,6 +35,7 @@ GitHub profiles show a tiny language bar, but it doesn't tell you much. If you w
 ## Features
 
 ### 📌 Tracking & Monitoring _(new)_
+- **Time Machine** — Pick a recorded date on your watchlist to compare a profile or repository with its latest check. History starts when tracking begins and covers up to 60 checks per item in this browser. Select “Check now” to update the comparison.
 - **Watchlist** — "Watch" any user or repo; your list lives in the browser (IndexedDB), no account needed
 - **Change Diffs** — Every check is snapshotted and compared to the last one: new repos, star/fork growth, new releases, open issue/PR shifts, and language-share movement appear as compact change chips
 - **Baseline → Delta** — First check records a baseline; subsequent checks surface exactly what changed since then

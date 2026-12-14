@@ -1,39 +1,36 @@
+import { createHash, randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { loginConfig, appOrigin, requestOrigin } from "@/lib/app-config";
+import { cookieOptions } from "@/lib/auth";
 
-// NEXT.JS'İN BU ROTAYI CACHE'LEMESİNİ KESİNLİKLE ENGELLER
-export const dynamic = "force-dynamic"; 
+export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const clientId = process.env.GITHUB_CLIENT_ID;
-
-  if (!clientId) {
-    return NextResponse.json(
-      { error: "GITHUB_CLIENT_ID tanımlı değil" },
-      { status: 500 }
-    );
+  const origin = requestOrigin(request);
+  const base = appOrigin(origin);
+  const target = request.nextUrl.searchParams.get("next") === "private" ? "private" : "home";
+  const config = loginConfig(base, target === "private");
+  if (!config) {
+    const legacy = process.env.NEXTAUTH_URL;
+    if (target === "home" && legacy && new URL(legacy).origin !== base && loginConfig(new URL(legacy).origin, false)) {
+      return NextResponse.redirect(new URL("/api/auth/signin", legacy));
+    }
+    return NextResponse.redirect(base + "/?auth_error=unavailable");
   }
-
-  // Artık her tıklamada gerçekten yeni ve rastgele bir state üretilecek
-  const state = crypto.randomUUID();
-
-  // İstediğimiz kapsamlar (özel repoları görmek için 'repo' şart)
-  const scope = "read:user repo";
-
-  const githubAuthUrl = new URL("https://github.com/login/oauth/authorize");
-  githubAuthUrl.searchParams.set("client_id", clientId);
-  githubAuthUrl.searchParams.set("redirect_uri", `${process.env.NEXTAUTH_URL}/api/auth/callback`);
-  githubAuthUrl.searchParams.set("scope", scope);
-  githubAuthUrl.searchParams.set("state", state);
-
-  const response = NextResponse.redirect(githubAuthUrl.toString());
-
-  response.cookies.set("oauth_state", state, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 60 * 10,
-    path: "/",
-  });
-
+  if (base !== origin) {
+    return NextResponse.redirect(base + "/api/auth/signin?next=" + target);
+  }
+  const state = randomBytes(32).toString("hex");
+  const verifier = randomBytes(48).toString("base64url");
+  const url = new URL("https://github.com/login/oauth/authorize");
+  url.search = new URLSearchParams({
+    client_id: config.clientId, redirect_uri: base + "/api/auth/callback", state,
+    code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+    code_challenge_method: "S256",
+    ...(config.kind === "profile" ? { scope: "read:user" } : {}),
+  }).toString();
+  const response = NextResponse.redirect(url);
+  response.headers.set("Cache-Control", "no-store");
+  response.cookies.set("oauth_state", [state, verifier, target].join("."), { ...cookieOptions, maxAge: 600 });
   return response;
 }

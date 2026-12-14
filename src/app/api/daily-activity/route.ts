@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Octokit } from "@octokit/rest";
+import type { Octokit } from "@octokit/rest";
+import { publicOctokit } from "@/lib/public-octokit";
 import { resolveToken } from "@/lib/request-token";
 import { buildSampleDailyActivity } from "@/lib/sample-analysis";
 import type {
@@ -792,7 +793,7 @@ export async function GET(request: NextRequest) {
 
   const normalizedUser = username.toLowerCase();
   const isSample = normalizedUser === "sample" || normalizedUser.startsWith("octo-sample");
-  const { token } = await resolveToken(request);
+  const { token } = await resolveToken();
 
   const encoder = new TextEncoder();
   let cancelled = false;
@@ -823,7 +824,7 @@ export async function GET(request: NextRequest) {
         }
 
         // 2. REST fallback (works without token or when GraphQL fails)
-        const octokit = token ? new Octokit({ auth: token }) : new Octokit();
+        const octokit = publicOctokit(token);
         send("snapshot", await buildRestResponse(username, octokit));
       } catch (err: unknown) {
         send("error", {

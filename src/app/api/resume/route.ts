@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { Octokit } from "@octokit/rest";
+import { publicOctokit } from "@/lib/public-octokit";
 import { resolveToken } from "@/lib/request-token";
 import { cachedResume, scanResume } from "@/lib/resume-scan";
 import { githubStatus } from "@/lib/health-scan";
@@ -16,14 +16,14 @@ export async function POST(request: NextRequest) {
       (defaultBranch !== null && (typeof defaultBranch !== "string" || defaultBranch.length > 1024))) {
     return NextResponse.json({ code: "bad_request" }, { status: 400 });
   }
-  const { token } = await resolveToken(request);
+  const { token } = await resolveToken();
   // Never put private names or credentials into URLs or shared public entries.
   const key = "resume:" + createHash("sha256").update(JSON.stringify([
     token ?? null, owner.toLowerCase(), repo.toLowerCase(), defaultBranch,
   ])).digest("hex");
   try {
     const result = await cachedResume(key, () =>
-      scanResume(new Octokit({ auth: token }), owner, repo, defaultBranch));
+      scanResume(publicOctokit(token), owner, repo, defaultBranch));
     return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (githubStatus(error) === 401) return NextResponse.json({ code: "bad_credentials" }, { status: 401 });

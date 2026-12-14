@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
-import { clearSessionCookie } from "@/lib/auth";
+import { NextResponse } from "next/server";
+import { SESSION_COOKIE } from "@/lib/auth";
 
-// POST /api/auth/signout
-export async function POST(request: NextRequest) {
-  await clearSessionCookie();
-  const baseUrl = process.env.NEXTAUTH_URL ?? request.nextUrl.origin;
-  return NextResponse.redirect(`${baseUrl}/`);
+export async function POST() {
+  const response = NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  response.cookies.delete(SESSION_COOKIE);
+  response.cookies.delete("oauth_state");
+  return response;
 }

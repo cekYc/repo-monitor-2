@@ -15,19 +15,15 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const { token, session, source } = await resolveToken(request);
+  const { token, session } = await resolveToken();
 
-  // Owner analyses can contain private repository data. Sharing that under a
-  // generic "authenticated" key could leak it into another visitor's request,
-  // so only a session token — whose identity we know — is allowed to key the
-  // shared cache at all.
+  // Keep owner-only profile fields out of the anonymous response cache.
   const isOwnProfile = session?.login.toLowerCase() === username.toLowerCase();
-  const cacheable = source === "session" || source === "none";
   const cacheKey = isOwnProfile
     ? `${userCacheKey(username)}-owner-${session?.login.toLowerCase() ?? username.toLowerCase()}`
     : `${userCacheKey(username)}-public`;
 
-  if (cacheable && !forceRefresh) {
+  if (!forceRefresh) {
     const cached = serverCache.get(cacheKey);
     if (cached.status === "fresh") {
       return NextResponse.json(cached.data, { headers: { "X-Cache": "HIT" } });
@@ -46,7 +42,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const analysis = await fetchUserAnalysis(username, token);
-    if (cacheable) serverCache.set(cacheKey, analysis);
+    serverCache.set(cacheKey, analysis);
     return NextResponse.json(analysis, { headers: { "X-Cache": "MISS" } });
   } catch (error: unknown) {
     const { code, status } = classifyGithubError(error);

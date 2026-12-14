@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Octokit } from "@octokit/rest";
-import { getSession } from "@/lib/auth";
+import { publicOctokit } from "@/lib/public-octokit";
+import { resolveToken } from "@/lib/request-token";
 
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const languages = searchParams.get("languages"); // comma-separated
-  const session = await getSession();
-  const token = session?.githubToken;
+  const { token } = await resolveToken();
 
   if (!languages) {
     return NextResponse.json(
@@ -18,7 +17,7 @@ export async function GET(request: NextRequest) {
   }
 
   const langList = languages.split(",").slice(0, 3); // top 3 languages
-  const octokit = token ? new Octokit({ auth: token }) : new Octokit();
+  const octokit = publicOctokit(token);
 
   try {
     const suggestions = [];

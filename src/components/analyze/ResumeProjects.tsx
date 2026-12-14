@@ -10,7 +10,6 @@ import useFormat from "@/components/useFormat";
 import { Switch } from "@/components/ui/ReportParts";
 import type { RepoInfo } from "@/lib/github";
 import { incomplete, lastCommit, nextStep, recentProjects, type ResumeScan } from "@/lib/resume";
-import { tokenHeaders } from "@/lib/token";
 import type { TranslationKey } from "@/lib/i18n";
 
 const BATCH = 5;
@@ -75,7 +74,7 @@ export default function ResumeProjects({ owner, repos, sample }: {
         setCurrent(repo.name);
         const res = await fetch("/api/resume", {
           method: "POST",
-          headers: { ...tokenHeaders(), "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ owner, repo: repo.name, defaultBranch: repo.defaultBranch }),
           signal: request.signal,
         });

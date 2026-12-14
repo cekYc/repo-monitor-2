@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
-import { Octokit } from "@octokit/rest";
+import { publicOctokit } from "@/lib/public-octokit";
 import { healthCacheKey } from "@/lib/cache";
 import { resolveToken } from "@/lib/request-token";
 import { classifyGithubError } from "@/lib/api-error";
@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const username = request.nextUrl.searchParams.get("username");
   if (!username) return NextResponse.json({ code: "bad_request" }, { status: 400 });
 
-  const { token } = await resolveToken(request);
+  const { token } = await resolveToken();
   // A quota-limited or permission-limited result belongs to this credential
   // only. Keep the credential itself out of the shared cache and its keys.
   const scope = token ? createHash("sha256").update(token).digest("hex") : "public";
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const { result, status } = await cachedHealth(cacheKey, refresh, () =>
-      scanHealth(new Octokit({ auth: token }), username)
+      scanHealth(publicOctokit(token), username)
     );
     return NextResponse.json(result, { headers: { "X-Cache": status } });
   } catch (error) {

@@ -1,5 +1,6 @@
+import { resolveToken } from "@/lib/request-token";
 import { NextRequest, NextResponse } from "next/server";
-import { Octokit } from "@octokit/rest";
+import { publicOctokit } from "@/lib/public-octokit";
 import { serverCache, extensionsCacheKey } from "@/lib/cache";
 
 export const runtime = "nodejs";
@@ -22,7 +23,7 @@ interface ScanResult {
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const username = searchParams.get("username");
-  const token = request.headers.get("x-github-token")?.trim() || searchParams.get("token");
+  const { token } = await resolveToken();
   const extensionsParam = searchParams.get("extensions"); // JSON: [{ ext: ".cky", lang: "Ceky Lang", color: "#ff6b35" }]
 
   if (!username || !extensionsParam) {
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const octokit = token ? new Octokit({ auth: token }) : new Octokit();
+    const octokit = publicOctokit(token);
 
     // Fetch all repos
     let page = 1;

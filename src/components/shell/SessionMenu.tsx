@@ -6,8 +6,6 @@ import { ChevronDown } from "lucide-react";
 import PwaInstallButton from "@/components/shell/PwaInstallButton";
 import { useLocale } from "@/components/LocaleProvider";
 import { useSession } from "@/components/SessionProvider";
-import { setStoredToken, TOKEN_KEY, tokenHeaders } from "@/lib/token";
-import { useStoredString } from "@/lib/use-stored";
 import { OPEN_SESSION_EVENT, QUOTA_STALE_EVENT } from "@/lib/ui-events";
 import {
   formatCountdown,
@@ -21,7 +19,7 @@ import {
 /** The only identity/quota control in the app.
  *
  *  Everything that used to be its own header button or floating widget —
- *  sign in, sign out, the rate-limit badge, the PAT field, the PWA install
+ *  sign in, sign out, the rate-limit badge, the PWA install
  *  prompt — is one trigger and one popover here. */
 export default function SessionMenu() {
   const { t } = useLocale();
@@ -29,19 +27,12 @@ export default function SessionMenu() {
   const [open, setOpen] = useState(false);
   const [info, setInfo] = useState<RateLimitInfo | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const [tokenVisible, setTokenVisible] = useState(false);
-  const [tokenOpen, setTokenOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
-
-  // The stored token is the source of truth, so the field stays in step with
-  // any other tab that changes it.
-  const token = useStoredString(TOKEN_KEY, "");
 
   const loadQuota = useCallback(async () => {
     try {
       const res = await fetch("/api/rate-limit", {
         cache: "no-store",
-        headers: tokenHeaders(),
       });
       if (res.ok) setInfo((await res.json()) as RateLimitInfo);
     } catch {
@@ -73,7 +64,6 @@ export default function SessionMenu() {
   useEffect(() => {
     const handler = () => {
       setOpen(true);
-      setTokenOpen(true);
     };
     window.addEventListener(OPEN_SESSION_EVENT, handler);
     return () => window.removeEventListener(OPEN_SESSION_EVENT, handler);
@@ -101,11 +91,6 @@ export default function SessionMenu() {
   // is one analysis from empty, and the fix is the same action.
   const alarm = info ? isAlarming(info) : false;
   const pct = info && info.limit > 0 ? Math.round((info.remaining / info.limit) * 100) : 0;
-
-  const onTokenChange = (value: string) => {
-    setStoredToken(value);
-    void loadQuota();
-  };
 
   return (
     <div ref={wrapRef} className="relative">
@@ -206,92 +191,9 @@ export default function SessionMenu() {
             )}
           </div>
 
-          {/* Advanced: personal access token */}
           <div className="mt-3 pt-3 border-t border-hairline">
-            <button
-              type="button"
-              onClick={() => setTokenOpen((v) => !v)}
-              aria-expanded={tokenOpen}
-              className="w-full flex items-center justify-between gap-2 cursor-pointer group"
-            >
-              <span className="t-caption text-muted group-hover:text-fg transition-colors">
-                {t("token.advanced")}
-              </span>
-              <span className="flex items-center gap-1.5">
-                {token && <span className="w-1.5 h-1.5 rounded-full bg-accent" />}
-                <svg
-                  className={`w-3.5 h-3.5 text-faint transition-transform ${tokenOpen ? "rotate-180" : ""}`}
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={2}
-                  stroke="currentColor"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-              </span>
-            </button>
-
-            {tokenOpen && (
-              <div className="mt-2">
-                <div className="relative">
-                  <input
-                    type={tokenVisible ? "text" : "password"}
-                    value={token}
-                    onChange={(e) => onTokenChange(e.target.value)}
-                    placeholder={t("token.placeholder")}
-                    autoComplete="off"
-                    spellCheck={false}
-                    className="field pr-16 font-mono"
-                  />
-                  <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                    {token && (
-                      <button
-                        type="button"
-                        onClick={() => onTokenChange("")}
-                        className="p-1 rounded text-faint hover:text-danger transition-colors"
-                        aria-label={t("token.clear")}
-                      >
-                        <svg
-                          className="w-3.5 h-3.5"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          strokeWidth={2}
-                          stroke="currentColor"
-                        >
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setTokenVisible((v) => !v)}
-                      className="p-1 rounded text-faint hover:text-fg transition-colors"
-                      aria-label={t("token.toggleVisibility")}
-                    >
-                      <svg
-                        className="w-3.5 h-3.5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={1.8}
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M2.04 12.32a1 1 0 010-.64C3.42 7.51 7.36 4.5 12 4.5s8.57 3.01 9.96 7.18a1 1 0 010 .64C20.58 16.49 16.64 19.5 12 19.5s-8.57-3.01-9.96-7.18z"
-                        />
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                        />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-                <p className="t-caption text-faint mt-1.5">{t("token.hint")}</p>
-              </div>
-            )}
+            <a href="/private" className="btn btn-soft w-full">{t("private.title")}</a>
+            <p className="t-caption text-muted mt-2">{t("private.permission")}</p>
           </div>
 
           <PwaInstallButton />

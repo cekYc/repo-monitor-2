@@ -1,7 +1,6 @@
 "use client";
 import { ChevronDown } from "lucide-react";
 import { Bar } from "./ui/ReportParts";
-import { tokenHeaders } from "@/lib/token";
 
 import { useState, useCallback, useEffect } from "react";
 import { useLocale } from "@/components/LocaleProvider";
@@ -106,7 +105,7 @@ export default function CustomExtensionScanner({ username }: CustomExtensionScan
         extensions: JSON.stringify(extensions),
       });
 
-      const res = await fetch(`/api/scan-extensions?${params}`, { headers: tokenHeaders() });
+      const res = await fetch(`/api/scan-extensions?${params}`);
       if (!res.ok) {
         const errData = await res.json();
         throw new Error(errData.error || "Error");

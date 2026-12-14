@@ -7,7 +7,6 @@ import SegmentBar from "@/components/SegmentBar";
 import { useLocale } from "@/components/LocaleProvider";
 import { codeFromResponse, toErrorCode, type ErrorCode } from "@/lib/errors";
 import { formatBytes, getLanguageColor } from "@/lib/utils";
-import { tokenHeaders } from "@/lib/token";
 import type { OrgAnalysis } from "@/lib/github";
 
 /** Organization view of the current target.
@@ -25,9 +24,7 @@ export default function OrgPanel({ login }: { login: string }) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/analyze-org?org=${encodeURIComponent(login)}`, {
-        headers: tokenHeaders(),
-      });
+      const res = await fetch(`/api/analyze-org?org=${encodeURIComponent(login)}`);
       const payload = await res.json();
       if (!res.ok) {
         setError(codeFromResponse(payload, res.status));

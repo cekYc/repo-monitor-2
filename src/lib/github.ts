@@ -1,4 +1,4 @@
-import { Octokit } from "@octokit/rest";
+import { publicOctokit } from "./public-octokit";
 import { getLanguageFromPath } from "./utils";
 import { getRepoActivityTimestamp } from "./repo-activity";
 
@@ -92,7 +92,7 @@ export async function fetchUserAnalysis(
   onProgress?: (current: number, total: number, repoName: string) => void,
   customExtensions?: { ext: string; lang: string; color: string }[]
 ): Promise<UserAnalysis> {
-  const octokit = token ? new Octokit({ auth: token }) : new Octokit();
+  const octokit = publicOctokit(token);
 
   // Fetch user profile
   const { data: userData } = await octokit.users.getByUsername({ username });
@@ -145,7 +145,7 @@ export async function fetchUserAnalysis(
         per_page: perPage,
         page,
         sort: "pushed",
-        affiliation: "owner",  // sadece bu kalıyor
+        affiliation: "owner", visibility: "public",
       });
       allRepos = allRepos.concat(repos);
       if (repos.length < perPage) break;
@@ -161,14 +161,14 @@ export async function fetchUserAnalysis(
         page,
         sort: "pushed",
       });
-      allRepos = allRepos.concat(repos.map(r => ({ ...r, private: false })));
+      allRepos = allRepos.concat(repos);
       if (repos.length < perPage) break;
       page++;
     }
   }
 
   // Fork olmayanları filtrele
-  const ownRepos = allRepos.filter((r) => !r.fork);
+  const ownRepos = allRepos.filter((r) => !r.fork && r.private === false);
 
   const BATCH_SIZE = 10;
   const repoInfos: RepoInfo[] = [];
@@ -203,7 +203,7 @@ export async function fetchUserAnalysis(
                 languages[ce.lang] = (languages[ce.lang] || 0) + bytes;
               }
             }
-          } catch (e) {
+          } catch {
             // ignore error
           }
         }
@@ -490,7 +490,7 @@ export async function fetchRepoCommitHistory(
   token?: string,
   limit: number = 30
 ): Promise<RepoCommitHistory> {
-  const octokit = token ? new Octokit({ auth: token }) : new Octokit();
+  const octokit = publicOctokit(token);
 
   const { data: commits } = await octokit.repos.listCommits({
     owner,
@@ -638,7 +638,7 @@ export async function fetchRepoDeepAnalysis(
   repo: string,
   token?: string
 ): Promise<RepoDeepAnalysis> {
-  const octokit = token ? new Octokit({ auth: token }) : new Octokit();
+  const octokit = publicOctokit(token);
 
   const { data: r } = await octokit.repos.get({ owner, repo });
 
@@ -826,7 +826,7 @@ export async function fetchOrgAnalysis(
   onProgress?: (current: number, total: number, repoName: string) => void,
   customExtensions?: { ext: string; lang: string; color: string }[]
 ): Promise<OrgAnalysis> {
-  const octokit = token ? new Octokit({ auth: token }) : new Octokit();
+  const octokit = publicOctokit(token);
 
   const { data: orgData } = await octokit.orgs.get({ org: orgName });
 
@@ -856,7 +856,7 @@ export async function fetchOrgAnalysis(
     page++;
   }
 
-  const ownRepos = allRepos.filter((r) => !r.fork);
+  const ownRepos = allRepos.filter((r) => !r.fork && r.private === false);
 
   const BATCH_SIZE = 10;
   const repoInfos: RepoInfo[] = [];
@@ -891,7 +891,7 @@ export async function fetchOrgAnalysis(
                 languages[ce.lang] = (languages[ce.lang] || 0) + bytes;
               }
             }
-          } catch (e) {
+          } catch {
             // ignore error
           }
         }
@@ -934,7 +934,7 @@ export async function fetchOrgAnalysis(
             }
           }
           commitDates = Array.from(datesSet).sort();
-        } catch (e) {
+        } catch {
           // ignore error if repo is empty or commits cannot be fetched
         }
 

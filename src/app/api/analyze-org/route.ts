@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const { token } = await resolveToken(request);
+  const { token } = await resolveToken();
 
   try {
     const analysis = await fetchOrgAnalysis(org, token);

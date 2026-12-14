@@ -17,7 +17,6 @@ import {
 import { codeFromResponse, isErrorCode, toErrorCode, type ErrorCode } from "@/lib/errors";
 import { addRecentSearch, getLastUser } from "@/lib/recent";
 import { buildSampleAnalysis } from "@/lib/sample-analysis";
-import { tokenHeaders } from "@/lib/token";
 import { RefreshCw } from "lucide-react";
 import type { UserAnalysis } from "@/lib/github";
 
@@ -38,7 +37,7 @@ interface Progress {
  *    4. nothing at all    → render the full layout filled with sample data
  *
  *  A rate-limited request falls back to the last cached result plus a banner
- *  carrying the sign-in / token action. No path ends in an empty screen. */
+ *  carrying the sign-in / quota action. No path ends in an empty screen. */
 export default function AnalyzeScreen() {
   const { t, locale } = useLocale();
   const router = useRouter();
@@ -91,7 +90,6 @@ export default function AnalyzeScreen() {
         if (extensions) params.set("extensions", extensions);
 
         const res = await fetch(`/api/analyze-stream?${params}`, {
-          headers: tokenHeaders(),
           signal: controller.signal,
         });
         if (!res.ok || !res.body) {

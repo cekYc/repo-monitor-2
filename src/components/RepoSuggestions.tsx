@@ -1,5 +1,4 @@
 "use client";
-import { tokenHeaders } from "@/lib/token";
 
 import { useState, useEffect, useCallback } from "react";
 import { useLocale } from "@/components/LocaleProvider";
@@ -30,7 +29,7 @@ export default function RepoSuggestions({ topLanguages }: RepoSuggestionsProps) 
       const params = new URLSearchParams({
         languages: topLanguages.slice(0, 3).join(","),
       });
-      const res = await fetch(`/api/suggestions?${params}`, { headers: tokenHeaders() });
+      const res = await fetch(`/api/suggestions?${params}`);
       if (res.ok) {
         const data = await res.json();
         setSuggestions(data.suggestions || []);

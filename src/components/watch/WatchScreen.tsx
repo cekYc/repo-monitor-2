@@ -22,7 +22,6 @@ import { errorTitleKey, codeFromResponse, toErrorCode, type ErrorCode } from "@/
 import type { TranslationKey } from "@/lib/i18n";
 import { formatBytes, formatRelative, getLanguageColor } from "@/lib/utils";
 import useFormat from "@/components/useFormat";
-import { tokenHeaders } from "@/lib/token";
 import { FOCUS_SEARCH_EVENT } from "@/lib/ui-events";
 import type { RepoDeepAnalysis, UserAnalysis } from "@/lib/github";
 import {
@@ -125,7 +124,7 @@ export default function WatchScreen() {
         const url = watch.type === "user"
           ? "/api/analyze?" + new URLSearchParams({ username: watch.label })
           : "/api/repo-analysis?" + new URLSearchParams({ owner, repo });
-        const res = await fetch(url, { headers: tokenHeaders() });
+        const res = await fetch(url);
         const payload = await res.json();
         if (!res.ok) {
           const error = codeFromResponse(payload, res.status);

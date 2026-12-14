@@ -9,7 +9,6 @@ import {
   healthActions, healthChecks as checks, healthReport, scoreRepo,
   type CheckResults, type HealthCheck, type HealthResult,
 } from "@/lib/health";
-import { tokenHeaders } from "@/lib/token";
 import { codeFromResponse, toErrorCode, type ErrorCode } from "@/lib/errors";
 import ErrorNotice from "./ui/ErrorNotice";
 import { useLocale } from "@/components/LocaleProvider";
@@ -43,7 +42,7 @@ export default function HealthScore({ username, preview }: { username: string; p
     try {
       const params = new URLSearchParams({ username });
       if (data) params.set("refresh", "1");
-      const response = await fetch("/api/health-score?" + params, { headers: tokenHeaders() });
+      const response = await fetch("/api/health-score?" + params);
       const payload = await response.json();
       if (!response.ok) {
         setError(codeFromResponse(payload, response.status));

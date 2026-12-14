@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Octokit } from "@octokit/rest";
-import { getSession } from "@/lib/auth";
+import { publicOctokit } from "@/lib/public-octokit";
+import { resolveToken } from "@/lib/request-token";
 
 export const runtime = "nodejs";
 
@@ -68,7 +68,7 @@ async function fetchViaGraphQL(username: string, token: string) {
 }
 
 async function fetchViaEvents(username: string, token?: string) {
-  const octokit = token ? new Octokit({ auth: token }) : new Octokit();
+  const octokit = publicOctokit(token);
 
   // Fetch up to 10 pages (1000 events) — Events API still limited to ~90 days
   const allEvents = [];
@@ -109,8 +109,7 @@ async function fetchViaEvents(username: string, token?: string) {
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const username = searchParams.get("username");
-  const session = await getSession();
-  const token = session?.githubToken;
+  const { token } = await resolveToken();
 
   if (!username) {
     return NextResponse.json(

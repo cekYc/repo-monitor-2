@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Octokit } from "@octokit/rest";
+import type { Octokit } from "@octokit/rest";
+import { publicOctokit } from "@/lib/public-octokit";
 import { resolveToken } from "@/lib/request-token";
 import { buildSampleContributedRepos } from "@/lib/sample-analysis";
 import type { RepoInfo, RepoLanguages, UserContributionStats } from "@/lib/github";
@@ -252,9 +253,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ username, repos, totalCount: repos.length });
   }
 
-  const { token, session } = await resolveToken(request);
+  const { token, session } = await resolveToken();
   const normalizedUser = username.toLowerCase();
-  const octokit = token ? new Octokit({ auth: token }) : new Octokit();
+  const octokit = publicOctokit(token);
 
   // 1. Try GraphQL if token is available
   if (token) {

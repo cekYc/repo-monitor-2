@@ -8,7 +8,6 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useLocale } from "@/components/LocaleProvider";
 import { codeFromResponse, toErrorCode, type ErrorCode } from "@/lib/errors";
-import { tokenHeaders } from "@/lib/token";
 import type { RepoDeepAnalysis } from "@/lib/github";
 
 /** Repo detail. The frame (header, search, nav) comes from the app layout, so
@@ -29,7 +28,7 @@ export default function RepoDetailPage({
     setErrorCode(null);
     try {
       const qs = new URLSearchParams({ owner, repo });
-      const res = await fetch(`/api/repo-analysis?${qs}`, { headers: tokenHeaders() });
+      const res = await fetch(`/api/repo-analysis?${qs}`);
       const payload = await res.json();
       if (!res.ok) {
         setErrorCode(codeFromResponse(payload, res.status));

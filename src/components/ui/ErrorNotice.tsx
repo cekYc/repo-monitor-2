@@ -12,7 +12,7 @@ import { OPEN_SESSION_EVENT, QUOTA_STALE_EVENT } from "@/lib/ui-events";
 
 /** Single rendering path for every failure in the app.
  *  - copy comes from the error code, so it is always translated
- *  - quota / credential failures always carry the sign-in + token CTA
+ *  - quota / credential failures always carry the sign-in + quota CTA
  *  - `inline` is the compact banner used above stale cached content */
 export default function ErrorNotice({
   code,
@@ -52,7 +52,7 @@ export default function ErrorNotice({
             onClick={() => window.dispatchEvent(new Event(OPEN_SESSION_EVENT))}
             className="btn btn-ghost btn-sm"
           >
-            {t("auth.addToken")}
+            {t("auth.account")}
           </button>
         </>
       )}

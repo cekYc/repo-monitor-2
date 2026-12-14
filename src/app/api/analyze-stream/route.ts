@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const { token } = await resolveToken(request);
+  const { token } = await resolveToken();
 
   let customExtensions: { ext: string; lang: string; color: string }[] | undefined;
   if (extensionsParam) {

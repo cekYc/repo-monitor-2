@@ -1,8 +1,8 @@
 import { NextRequest } from "next/server";
-import { Octokit } from "@octokit/rest";
+import { publicOctokit } from "@/lib/public-octokit";
 import { getLanguageColor } from "@/lib/utils";
 import { serverCache } from "@/lib/cache";
-import { getSession } from "@/lib/auth"; 
+import { resolveToken } from "@/lib/request-token";
 
 export const runtime = "nodejs";
 
@@ -12,12 +12,8 @@ export async function GET(
 ) {
   const { username } = await params;
   
-  // 2. ESKİ YÖNTEMİ SİL (const token = request.nextUrl.searchParams.get("token");)
-  // VE YERİNE GÜVENLİ ÇEREZ YÖNTEMİNİ EKLE:
-  const session = await getSession();
-  const token = session?.githubToken;
+  const { token } = await resolveToken();
 
-  // 3. CACHE KEY GÜNCELLEMESİ (Private ve Public rozetlerin önbelleği karışmasın)
   const cacheKey = `badge:${username.toLowerCase()}` + (token ? "-auth" : "");
   const cached = serverCache.get<string>(cacheKey);
   
@@ -31,9 +27,8 @@ export async function GET(
     });
   }
   
-  // ... kodun geri kalanı aynı kalacak (const octokit = token ? ...)
 
-  const octokit = token ? new Octokit({ auth: token }) : new Octokit();
+  const octokit = publicOctokit(token);
 
   try {
     // Fetch user's repos
@@ -91,7 +86,6 @@ export async function GET(
 
     // Generate SVG badge
     const badgeWidth = 460;
-    const badgeHeight = 28 + sortedLangs.length * 24 + 20;
     const barHeight = 10;
     const barY = 24;
 

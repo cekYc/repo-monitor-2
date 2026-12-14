@@ -10,7 +10,6 @@ import { useLocale } from "@/components/LocaleProvider";
 import { codeFromResponse, toErrorCode, type ErrorCode } from "@/lib/errors";
 import Avatar from "../ui/Avatar";
 import { getLastUser, getRecentSearches, type RecentSearch } from "@/lib/recent";
-import { tokenHeaders } from "@/lib/token";
 import type { UserAnalysis } from "@/lib/github";
 
 /** A vs B. The action stays disabled until both sides are named — there is no
@@ -38,9 +37,7 @@ export default function CompareScreen() {
   }, []);
 
   const fetchUser = async (login: string): Promise<UserAnalysis> => {
-    const res = await fetch(`/api/analyze?username=${encodeURIComponent(login)}`, {
-      headers: tokenHeaders(),
-    });
+    const res = await fetch(`/api/analyze?username=${encodeURIComponent(login)}`);
     const payload = await res.json();
     if (!res.ok) {
       throw Object.assign(new Error("compare"), {

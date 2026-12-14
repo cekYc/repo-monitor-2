@@ -19,16 +19,12 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const { token, session, source } = await resolveToken(request);
+  const { token, session, source } = await resolveToken();
 
-  // A browser-supplied token can reach private repositories, and the server
-  // cache is shared across visitors — so only anonymous and session-scoped
-  // reads are cached.
-  const cacheable = source === "none" || source === "session";
   const scope = source === "session" ? "session:" + session!.login.toLowerCase() : "public";
   const cacheKey = scope + ":" + repoDeepCacheKey(owner, repo);
 
-  if (cacheable && !forceRefresh) {
+  if (!forceRefresh) {
     const cached = serverCache.get(cacheKey);
     if (cached.status === "fresh") {
       return NextResponse.json(cached.data, { headers: { "X-Cache": "HIT" } });
@@ -47,7 +43,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const analysis = await fetchRepoDeepAnalysis(owner, repo, token);
-    if (cacheable) serverCache.set(cacheKey, analysis);
+    serverCache.set(cacheKey, analysis);
     return NextResponse.json(analysis, { headers: { "X-Cache": "MISS" } });
   } catch (error: unknown) {
     const { code, status } = classifyGithubError(error);

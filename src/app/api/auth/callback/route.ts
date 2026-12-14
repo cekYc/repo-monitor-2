@@ -1,87 +1,54 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createSessionToken, setSessionCookie } from "@/lib/auth";
+import { loginConfig, acceptedGrant, appOrigin, requestOrigin } from "@/lib/app-config";
+import { createSessionToken, cookieOptions, SESSION_COOKIE, SESSION_TTL } from "@/lib/auth";
 
-// GET /api/auth/callback
-// GitHub'dan dönen code'u access token'a çevirir, JWT oluşturur, cookie'ye yazar
 export async function GET(request: NextRequest) {
-  const { searchParams } = request.nextUrl;
-  const code = searchParams.get("code");
-  const state = searchParams.get("state");
-  const error = searchParams.get("error");
-  const baseUrl = process.env.NEXTAUTH_URL ?? request.nextUrl.origin;
-
-  // Kullanıcı erişimi reddettiyse
-  if (error) {
-    return NextResponse.redirect(`${baseUrl}/?auth_error=${encodeURIComponent(error)}`);
+  const origin = requestOrigin(request);
+  const base = appOrigin(origin);
+  const [state, verifier, next] = (request.cookies.get("oauth_state")?.value ?? "").split(".");
+  const config = loginConfig(base, next === "private");
+  const params = request.nextUrl.searchParams;
+  const code = params.get("code");
+  const redirect = (path: string) => {
+    const response = NextResponse.redirect(base + path);
+    response.cookies.delete("oauth_state");
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    return response;
+  };
+  if (!config || !code || params.has("error") || base !== origin ||
+      !state || state !== params.get("state") || !verifier || !/^[a-zA-Z0-9_-]{64}$/.test(verifier)) {
+    return redirect("/?auth_error=invalid");
   }
-
-  if (!code) {
-    return NextResponse.redirect(`${baseUrl}/?auth_error=missing_code`);
-  }
-
-  // CSRF: state doğrulaması
-  const storedState = request.cookies.get("oauth_state")?.value;
-  if (!storedState || storedState !== state) {
-    return NextResponse.redirect(`${baseUrl}/?auth_error=state_mismatch`);
-  }
-
   try {
-    // 1. Code → Access Token değişimi
-    const tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
+    const exchange = await fetch("https://github.com/login/oauth/access_token", {
+      method: "POST", redirect: "error", cache: "no-store",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
-        client_id: process.env.GITHUB_CLIENT_ID,
-        client_secret: process.env.GITHUB_CLIENT_SECRET,
-        code,
-        redirect_uri: `${baseUrl}/api/auth/callback`,
+        client_id: config.clientId, client_secret: config.clientSecret, code,
+        redirect_uri: base + "/api/auth/callback", code_verifier: verifier,
       }),
     });
-
-    const tokenData = await tokenResponse.json();
-
-    if (tokenData.error || !tokenData.access_token) {
-      console.error("GitHub token exchange error:", tokenData);
-      return NextResponse.redirect(`${baseUrl}/?auth_error=token_exchange_failed`);
-    }
-
-    const accessToken: string = tokenData.access_token;
-
-    // 2. Kullanıcı bilgilerini çek
-    const userResponse = await fetch("https://api.github.com/user", {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-      },
+    if (!exchange.ok) throw new Error();
+    const grant = await exchange.json();
+    if (!acceptedGrant(config.kind, grant)) throw new Error();
+    const maxAge = Math.min(SESSION_TTL, grant.expires_in ?? SESSION_TTL);
+    if (!Number.isSafeInteger(maxAge) || maxAge < 1) throw new Error();
+    const identity = await fetch("https://api.github.com/user", {
+      headers: { Authorization: "Bearer " + grant.access_token, Accept: "application/vnd.github+json" },
+      cache: "no-store", redirect: "error",
     });
-
-    if (!userResponse.ok) {
-      return NextResponse.redirect(`${baseUrl}/?auth_error=user_fetch_failed`);
-    }
-
-    const githubUser = await userResponse.json();
-
-    // 3. JWT oluştur (GitHub access token + kullanıcı bilgileri)
-    const sessionToken = await createSessionToken({
-      login: githubUser.login,
-      avatarUrl: githubUser.avatar_url,
-      githubToken: accessToken,   // ← API çağrılarında kullanılacak
-    });
-
-    // 4. Session cookie'ye yaz
-    await setSessionCookie(sessionToken);
-
-    // 5. oauth_state cookie'sini temizle
-    const redirectResponse = NextResponse.redirect(`${baseUrl}/`);
-    redirectResponse.cookies.delete("oauth_state");
-
-    return redirectResponse;
-  } catch (err) {
-    console.error("OAuth callback error:", err);
-    return NextResponse.redirect(`${baseUrl}/?auth_error=unexpected`);
+    if (!identity.ok) throw new Error();
+    const user = await identity.json();
+    if (!user.login || !Number.isSafeInteger(user.id)) throw new Error();
+    const session = await createSessionToken({
+      login: user.login, avatarUrl: user.avatar_url, userId: user.id,
+      ...(config.kind === "metadata" ? { appToken: grant.access_token } : { publicToken: grant.access_token }),
+    }, maxAge);
+    const response = redirect(next === "private" ? "/private" : "/");
+    response.cookies.set(SESSION_COOKIE, session, { ...cookieOptions, maxAge });
+    return response;
+  } catch {
+    return redirect("/?auth_error=failed");
   }
 }

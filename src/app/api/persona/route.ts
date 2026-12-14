@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Octokit } from "@octokit/rest";
+import { publicOctokit } from "@/lib/public-octokit";
 import { serverCache, personaCacheKey } from "@/lib/cache";
-import { getSession } from "@/lib/auth";
+import { resolveToken } from "@/lib/request-token";
 
 export const runtime = "nodejs";
 
@@ -62,8 +62,7 @@ interface PersonaResult {
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const username = searchParams.get("username");
-  const session = await getSession();
-  const token = session?.githubToken;
+  const { token } = await resolveToken();
 
   if (!username) {
     return NextResponse.json({ error: "username required" }, { status: 400 });
@@ -172,7 +171,7 @@ export async function GET(request: NextRequest) {
     // --- Step 2: Always use Events API for commit HOUR distribution ---
     // GraphQL contributionsByRepository only has dates (no times), so we need Events API for hours
     {
-      const octokit = token ? new Octokit({ auth: token }) : new Octokit();
+      const octokit = publicOctokit(token);
       const allEvents = [];
       for (let page = 1; page <= 10; page++) {
         try {

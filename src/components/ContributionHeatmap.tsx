@@ -1,5 +1,4 @@
 "use client";
-import { tokenHeaders } from "@/lib/token";
 
 import { Fragment, useState, useEffect, useCallback } from "react";
 import { useLocale } from "@/components/LocaleProvider";
@@ -61,7 +60,7 @@ export default function ContributionHeatmap({ username }: ContributionHeatmapPro
     setLoading(true);
     try {
       const params = new URLSearchParams({ username });
-      const res = await fetch(`/api/contributions?${params}`, { headers: tokenHeaders() });
+      const res = await fetch(`/api/contributions?${params}`);
       if (res.ok) {
         const data = await res.json();
         setDays(data.days || []);

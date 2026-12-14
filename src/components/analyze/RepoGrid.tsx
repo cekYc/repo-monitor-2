@@ -19,7 +19,6 @@ import {
 import { downloadPng } from "@/lib/export-png";
 import { useLocale } from "@/components/LocaleProvider";
 import { getRepoActivityTimestamp } from "@/lib/repo-activity";
-import { tokenHeaders } from "@/lib/token";
 import { buildSampleContributedRepos, buildSampleDailyActivity } from "@/lib/sample-analysis";
 import type { RepoInfo, UserDailyActivityResponse } from "@/lib/github";
 import type { TranslationKey } from "@/lib/i18n";
@@ -162,9 +161,7 @@ export default function RepoGrid({
       setFailed(false);
       setContributedLoading(true);
       try {
-        const res = await fetch(`/api/contributed-repos?username=${encodeURIComponent(targetOwner)}`, {
-          headers: tokenHeaders(),
-        });
+        const res = await fetch(`/api/contributed-repos?username=${encodeURIComponent(targetOwner)}`);
         if (!res.ok) throw new Error("Failed to fetch contributed repositories");
         const data = await res.json();
         setContributedRepos(data.repos ?? []);
@@ -198,7 +195,6 @@ export default function RepoGrid({
       let received = false;
       try {
         const res = await fetch(`/api/daily-activity?username=${encodeURIComponent(targetOwner)}`, {
-          headers: tokenHeaders(),
           signal: controller.signal,
         });
         if (!res.ok || !res.body) throw new Error("Failed to fetch daily activity");

@@ -6,7 +6,6 @@ import CommitHistory from "./CommitHistory";
 import { useLocale } from "./LocaleProvider";
 import ErrorNotice from "./ui/ErrorNotice";
 import { codeFromResponse, toErrorCode, type ErrorCode } from "@/lib/errors";
-import { tokenHeaders } from "@/lib/token";
 import type { RepoCommitHistory } from "@/lib/github";
 
 // Both consumers are keyed by repository. Keep the last result while toggling
@@ -25,7 +24,7 @@ export function useCommitHistory(owner: string, repo: string) {
     setError(null);
     try {
       const search = new URLSearchParams({ owner, repo });
-      const response = await fetch("/api/commit-history?" + search, { headers: tokenHeaders() });
+      const response = await fetch("/api/commit-history?" + search);
       const payload = await response.json().catch(() => null);
       if (!response.ok || !payload) setError(codeFromResponse(payload, response.status));
       else {

@@ -14,7 +14,6 @@ import {
   Medal,
   type LucideIcon,
 } from "lucide-react";
-import { tokenHeaders } from "@/lib/token";
 import { useLocale } from "@/components/LocaleProvider";
 import { Figures, Bar as Meter } from "./ui/ReportParts";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
@@ -66,7 +65,7 @@ export default function DeveloperPersona({ username }: DeveloperPersonaProps) {
 
     try {
       const params = new URLSearchParams({ username });
-      const res = await fetch(`/api/persona?${params}`, { headers: tokenHeaders() });
+      const res = await fetch(`/api/persona?${params}`);
       if (!res.ok) {
         const errData = await res.json();
         throw new Error(errData.error || "Error");

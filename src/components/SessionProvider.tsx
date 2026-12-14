@@ -38,6 +38,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    try { localStorage.removeItem("repo-monitor-gh-token"); } catch { /* Storage blocked. */ }
     fetch("/api/auth/session", { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {

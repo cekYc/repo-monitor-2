@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   Area,
-  AreaChart,
+  ComposedChart,
+  Bar,
   CartesianGrid,
   ReferenceLine,
   ResponsiveContainer,
@@ -11,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { SectionHeader } from "@/components/ui/Card";
+import { Switch } from "../ui/ReportParts";
 import { useLocale } from "@/components/LocaleProvider";
 import useFormat from "@/components/useFormat";
 import type { DailyActivityEntry } from "@/lib/github";
@@ -28,6 +29,7 @@ interface TrendPoint {
   countIsLowerBound: boolean;
   /** Some commits here have no line stats, so the line totals undercount. */
   linesPartial: boolean;
+  hasStats?: boolean;
 }
 
 const GRAIN_LABEL: Record<Grain, TranslationKey> = {
@@ -36,7 +38,6 @@ const GRAIN_LABEL: Record<Grain, TranslationKey> = {
   month: "daily.trend.grain.month",
 };
 
-const SYNC_ID = "daily-activity-trend";
 const AXIS_TICK = { fill: "var(--faint)", fontSize: 11 };
 
 const toUtc = (day: string) => new Date(`${day}T00:00:00Z`);
@@ -66,12 +67,18 @@ function nextBucket(key: string, grain: Grain): string {
   return toDay(d);
 }
 
-/** Commits and lines over time, as two small charts on one time axis: commit
- *  counts and line counts differ by orders of magnitude, so they never share a
- *  y-axis. Removed lines sit below zero, so their direction reads from position
- *  and the green/red pair is never the only cue. Follows the day list it is
- *  given, so the feed's filters scope it too. */
-export default function ActivityTrendChart({ days }: { days: DailyActivityEntry[] }) {
+// Bucket only the dated records. The all-time summary may cover more commits.
+export default function ActivityTrendChart({
+  days,
+  span,
+  setSpan,
+}: {
+  days: DailyActivityEntry[];
+  span: number;
+  setSpan: (span: number) => void;
+}) {
+  const id = useId();
+  const [metric, setMetric] = useState<"commits" | "lines">("commits");
   const { t, locale } = useLocale();
   const fmt = useFormat();
 
@@ -87,18 +94,24 @@ export default function ActivityTrendChart({ days }: { days: DailyActivityEntry[
     const buckets = new Map<string, TrendPoint>();
     for (const day of active) {
       const key = bucketStart(day.date, grain);
-      const point =
-        buckets.get(key) ??
-        { key, commits: 0, added: 0, deleted: 0, countIsLowerBound: false, linesPartial: false };
+      const point = buckets.get(key) ?? {
+        key,
+        commits: 0,
+        added: 0,
+        deleted: 0,
+        countIsLowerBound: false,
+        linesPartial: false,
+      };
       for (const rc of day.repoCommits) {
         point.commits += rc.commitCount;
         if (rc.linesKnown) {
+          point.hasStats = true;
           point.added += rc.additions;
           point.deleted -= rc.deletions;
         } else {
           point.linesPartial = true;
         }
-        if (rc.commits.length === 0) point.countIsLowerBound = true;
+        if (rc.commits.length === 0 && !rc.linesKnown) point.countIsLowerBound = true;
       }
       buckets.set(key, point);
     }
@@ -115,7 +128,7 @@ export default function ActivityTrendChart({ days }: { days: DailyActivityEntry[
           deleted: 0,
           countIsLowerBound: false,
           linesPartial: false,
-        }
+        },
       );
     }
     return { points, grain, firstDay: sorted[0], lastDay: sorted[sorted.length - 1] };
@@ -124,7 +137,7 @@ export default function ActivityTrendChart({ days }: { days: DailyActivityEntry[
   const dateTag = locale === "tr" ? "tr-TR" : "en-US";
   const compact = useMemo(
     () => new Intl.NumberFormat(fmt.tag, { notation: "compact", maximumFractionDigits: 1 }),
-    [fmt.tag]
+    [fmt.tag],
   );
   const signedCompact = (n: number) => (n < 0 ? `-${compact.format(-n)}` : compact.format(n));
 
@@ -147,14 +160,14 @@ export default function ActivityTrendChart({ days }: { days: DailyActivityEntry[
       year: "numeric",
     })}`;
   };
-
-  // A single bucket draws no line; the feed below already says it all.
-  if (points.length < 2) return null;
-
-  const hint = `${t(GRAIN_LABEL[grain])} · ${fmt.date(`${firstDay}T12:00:00Z`)} – ${fmt.date(
-    `${lastDay}T12:00:00Z`
-  )}`;
-
+  const lines = metric === "lines";
+  const hasLines = days.some((d) => d.repoCommits.some((c) => c.linesKnown));
+  const series = lines
+    ? [
+        ["added", "var(--success)"],
+        ["deleted", "var(--danger)"],
+      ]
+    : [["commits", "var(--line)"]];
   const renderTooltip = ({
     active,
     payload,
@@ -172,8 +185,20 @@ export default function ActivityTrendChart({ days }: { days: DailyActivityEntry[
           value={`${p.countIsLowerBound ? "≥" : ""}${fmt.num(p.commits)}`}
           label={t("daily.trend.commits")}
         />
-        <TooltipRow color="var(--chart-add)" value={`+${fmt.num(p.added)}`} label={t("daily.trend.added")} />
-        <TooltipRow color="var(--chart-del)" value={`-${fmt.num(-p.deleted)}`} label={t("daily.trend.deleted")} />
+        {p.hasStats && (
+          <>
+            <TooltipRow
+              color="var(--chart-add)"
+              value={`+${fmt.num(p.added)}`}
+              label={t("daily.trend.added")}
+            />
+            <TooltipRow
+              color="var(--chart-del)"
+              value={`−${fmt.num(Math.abs(p.deleted))}`}
+              label={t("daily.trend.deleted")}
+            />
+          </>
+        )}
         {p.linesPartial && (
           <p className="t-caption text-faint max-w-[200px] pt-0.5">{t("daily.trend.partial")}</p>
         )}
@@ -181,115 +206,131 @@ export default function ActivityTrendChart({ days }: { days: DailyActivityEntry[
     );
   };
 
-  const cursor = { stroke: "var(--hairline-strong)", strokeWidth: 1 };
-  const activeDot = { r: 4, strokeWidth: 2, stroke: "var(--surface)" };
-
   return (
-    <section className="card p-4 md:p-5">
-      <SectionHeader title={t("daily.trend.title")} hint={hint} />
-
-      {/* Commits: one series, so the label above is its legend */}
-      <p className="t-micro text-faint mt-4 mb-1">{t("daily.trend.commits")}</p>
-      <div className="h-[112px]">
-        <ResponsiveContainer width="100%" height="100%">
-          {/* No x-axis here, so the bottom margin keeps the "0" tick from clipping */}
-          <AreaChart data={points} syncId={SYNC_ID} margin={{ top: 6, right: 8, bottom: 6, left: 0 }}>
-            <CartesianGrid vertical={false} stroke="var(--hairline)" />
-            <XAxis dataKey="key" hide />
-            <YAxis
-              width={44}
-              allowDecimals={false}
-              interval={0}
-              tickLine={false}
-              axisLine={false}
-              tick={AXIS_TICK}
-              tickFormatter={(n: number) => compact.format(n)}
-            />
-            {/* Synced with the chart below, which shows the one shared readout */}
-            <Tooltip content={() => null} cursor={cursor} />
-            <Area
-              type="linear"
-              dataKey="commits"
-              stroke="var(--accent)"
-              strokeWidth={2}
-              fill="var(--accent)"
-              fillOpacity={0.1}
-              dot={false}
-              activeDot={{ ...activeDot, fill: "var(--accent)" }}
-              isAnimationActive={false}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* Lines: two series, so a legend with line keys */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mt-4 mb-1">
-        <p className="t-micro text-faint">{t("daily.trend.lines")}</p>
-        <div className="flex items-center gap-3 t-caption text-muted">
-          <LegendKey color="var(--chart-add)" label={t("daily.trend.added")} />
-          <LegendKey color="var(--chart-del)" label={t("daily.trend.deleted")} />
+    <>
+      <div className="panel-heading rhythm-head">
+        <div>
+          <h3>{locale === "tr" ? "Aktivite ritmi" : "Activity rhythm"}</h3>
+          {firstDay && (
+            <span className="note">
+              {t(GRAIN_LABEL[grain])} · {fmt.date(firstDay + "T12:00:00Z")}
+              {firstDay !== lastDay && " – " + fmt.date(lastDay + "T12:00:00Z")}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <select
+            className="span-pick"
+            value={span}
+            aria-label={locale === "tr" ? "Grafik aralığı" : "Chart range"}
+            onChange={(e) => setSpan(+e.target.value)}
+          >
+            {[30, 60, 365, 0].map((n) => (
+              <option key={n} value={n}>
+                {n ? n + (locale === "tr" ? " gün" : " days") : locale === "tr" ? "Tümü" : "All"}
+              </option>
+            ))}
+          </select>
+          <Switch
+            value={metric}
+            label={t("daily.trend.title")}
+            onChange={setMetric}
+            options={[
+              ["commits", t("daily.trend.commits")],
+              ["lines", locale === "tr" ? "Satırlar" : "Lines"],
+            ]}
+          />
         </div>
       </div>
-      <div className="h-[184px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={points} syncId={SYNC_ID} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-            <CartesianGrid vertical={false} stroke="var(--hairline)" />
-            <XAxis
-              dataKey="key"
-              tickFormatter={formatTick}
-              tickLine={false}
-              axisLine={{ stroke: "var(--hairline)" }}
-              tick={AXIS_TICK}
-              minTickGap={28}
-              interval="preserveStartEnd"
-            />
-            <YAxis
-              width={44}
-              tickLine={false}
-              axisLine={false}
-              tick={AXIS_TICK}
-              tickFormatter={signedCompact}
-            />
-            <ReferenceLine y={0} stroke="var(--hairline-strong)" />
-            <Tooltip content={renderTooltip} cursor={cursor} />
-            <Area
-              type="linear"
-              dataKey="added"
-              stroke="var(--chart-add)"
-              strokeWidth={2}
-              fill="var(--chart-add)"
-              fillOpacity={0.1}
-              dot={false}
-              activeDot={{ ...activeDot, fill: "var(--chart-add)" }}
-              isAnimationActive={false}
-            />
-            <Area
-              type="linear"
-              dataKey="deleted"
-              stroke="var(--chart-del)"
-              strokeWidth={2}
-              fill="var(--chart-del)"
-              fillOpacity={0.1}
-              dot={false}
-              activeDot={{ ...activeDot, fill: "var(--chart-del)" }}
-              isAnimationActive={false}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-    </section>
+      {!points.length || (lines && !hasLines) ? (
+        <p className="grow grid place-items-center min-h-28 text-muted">
+          {lines ? t("daily.lines.none") : t("daily.empty.title")}
+        </p>
+      ) : (
+        <div className="rhythm-chart">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+            <ComposedChart
+              stackOffset="sign"
+              data={
+                lines
+                  ? points.map((p) =>
+                      p.commits && !p.hasStats ? { ...p, added: null, deleted: null } : p,
+                    )
+                  : points
+              }
+              margin={{ top: 8, right: 12, bottom: 0, left: -20 }}
+            >
+              <defs>
+                {series.map(([key, color]) => (
+                  <linearGradient
+                    key={key}
+                    id={id + key}
+                    x1="0"
+                    y1={key === "deleted" ? 1 : 0}
+                    x2="0"
+                    y2={key === "deleted" ? 0 : 1}
+                  >
+                    <stop offset="0%" stopColor={color} stopOpacity={0.31} />
+                    <stop offset="100%" stopColor={color} stopOpacity={0.02} />
+                  </linearGradient>
+                ))}
+              </defs>
+              <CartesianGrid vertical={false} stroke="var(--hairline)" strokeDasharray="3 4" />
+              <XAxis
+                axisLine={false}
+                tickLine={false}
+                tickMargin={8}
+                minTickGap={23}
+                dataKey="key"
+                tickFormatter={formatTick}
+                tick={AXIS_TICK}
+              />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                tick={AXIS_TICK}
+                tickFormatter={signedCompact}
+                allowDecimals={false}
+                tickCount={4}
+              />
+              <Tooltip
+                cursor={{ stroke: "var(--hairline-strong)" }}
+                content={renderTooltip}
+                isAnimationActive={false}
+              />
+              {lines && <ReferenceLine y={0} stroke="var(--hairline-strong)" />}
+              {series.map(([key, color]) =>
+                lines ? (
+                  <Bar
+                    key={key}
+                    dataKey={key}
+                    stackId="lines"
+                    isAnimationActive={false}
+                    maxBarSize={18}
+                    fill={color}
+                    radius={key === "added" ? [4, 4, 0, 0] : [0, 0, 4, 4]}
+                  />
+                ) : (
+                  <Area
+                    key={key}
+                    type="monotone"
+                    dataKey={key}
+                    stroke={color}
+                    strokeWidth={2.5}
+                    isAnimationActive={false}
+                    fill={"url(#" + id + key + ")"}
+                    dot={points.length === 1 ? { r: 2.5, strokeWidth: 1 } : false}
+                    activeDot={{ r: 5 }}
+                  />
+                ),
+              )}
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </>
   );
 }
-
-function LegendKey({ color, label }: { color: string; label: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className="w-3 h-0.5 rounded-full" style={{ background: color }} aria-hidden />
-      {label}
-    </span>
-  );
-}
-
 /** Value first and strong, series name after: the reader already knows the
  *  series and came for the number. */
 function TooltipRow({ color, value, label }: { color: string; value: string; label: string }) {

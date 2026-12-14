@@ -2,21 +2,20 @@
 
 import { useState, type ReactNode } from "react";
 import type { View } from "./Report";
-import { formatBytes } from "@/lib/utils";
-import Collapsible from "@/components/ui/Collapsible";
+import { Building2, FileCode2, Compass, Tag } from "lucide-react";
+
 import InsightsPanel from "@/components/analyze/InsightsPanel";
 import OrgPanel from "@/components/analyze/OrgPanel";
 import BadgeGenerator from "@/components/BadgeGenerator";
-import ContributionHeatmap from "@/components/ContributionHeatmap";
 import CustomExtensionScanner from "@/components/CustomExtensionScanner";
 import DeveloperPersona from "@/components/DeveloperPersona";
 import HealthScore from "@/components/HealthScore";
 import ProfileVisibility from "@/components/ProfileVisibility";
 import ProjectLeaderboard from "@/components/ProjectLeaderboard";
 import RepoSuggestions from "@/components/RepoSuggestions";
-import RepoTimeline from "@/components/RepoTimeline";
 import { useLocale } from "@/components/LocaleProvider";
 import type { UserAnalysis } from "@/lib/github";
+import { Switch } from "../ui/ReportParts";
 
 // Preserve loaded tools when switching views without spending quota up front.
 function Pane({ active, children }: { active: boolean; children: ReactNode }) {
@@ -41,16 +40,15 @@ export default function SecondaryPanels({
   view: View;
   sample: boolean;
 }) {
-  const { t, locale } = useLocale();
   const login = analysis.user.login;
   const { repos } = analysis;
+  const { locale } = useLocale();
   const tr = locale === "tr";
+  const [scope, setScope] = useState<"selected" | "all">("selected");
+  const includeAll = scope === "all" || !included.length;
+
   return (
     <>
-      <Pane active={view === "activity"}>
-        {!sample && <ContributionHeatmap username={login} />}
-        <RepoTimeline repos={repos} />
-      </Pane>
       <Pane active={view === "quality"}>
         <HealthScore username={login} preview={sample ? repos : undefined} />
         <ProjectLeaderboard repos={repos} />
@@ -59,57 +57,84 @@ export default function SecondaryPanels({
         <DeveloperPersona username={login} />
       </Pane>
       <Pane active={view === "insights"}>
-        <div className="card p-5">
-          <h3 className="t-title mb-4">
-            {tr ? "Özete dahil edilen repolar" : "Repositories in overview"}
-          </h3>
-          <dl className="figures">
-            <div>
-              <dt>
-                {t("metric.activeRepos")} · {t("metric.lastMonth")}
-              </dt>
-              <dd>{included.filter((r) => r.advancedMetrics?.commitsLastMonth).length}</dd>
-            </div>
-            <div>
-              <dt>Commit · {t("metric.lastMonth")}</dt>
-              <dd>{included.reduce((a, r) => a + (r.advancedMetrics?.commitsLastMonth ?? 0), 0)}</dd>
-            </div>
-            <div>
-              <dt>{t("metric.avgRepoSize")}</dt>
-              <dd>
-                {formatBytes(included.reduce((a, r) => a + r.totalBytes, 0) / (included.length || 1))}
-              </dd>
-            </div>
-            <div>
-              <dt>{t("metric.avgLanguages")}</dt>
-              <dd>
-                {(
-                  included.reduce((a, r) => a + r.languagePercentages.length, 0) / (included.length || 1)
-                ).toFixed(1)}
-              </dd>
-            </div>
-          </dl>
-        </div>
-        <InsightsPanel repos={repos} />
+        {repos.length !== included.length && (
+          <div className="panel-heading flex-wrap">
+            <p className="t-small text-muted">
+              {repos.length - included.length}{" "}
+              {tr ? "repo özetin dışında." : "repositories excluded from the overview."}
+            </p>
+            {included.length > 0 && (
+              <Switch
+                value={scope}
+                onChange={setScope}
+                label={tr ? "İçgörü kapsamı" : "Insight scope"}
+                options={[
+                  ["selected", tr ? "Özettekiler" : "In overview"],
+                  ["all", tr ? "Tüm repolar" : "All repositories"],
+                ]}
+              />
+            )}
+          </div>
+        )}
+        <InsightsPanel repos={includeAll ? repos : included} sample={sample} />
         {analysis.analysisScope === "owner" && <ProfileVisibility analysis={analysis} />}
       </Pane>
       <Pane active={view === "tools"}>
-        <Collapsible
-          title={t("org.title")}
-          hint={
-            tr
-              ? "Organizasyonun üyelerini ve projelerini incele"
-              : "Explore members and projects in this organization"
-          }
-        >
-          <OrgPanel login={login} />
-        </Collapsible>
-        <Collapsible title={t("badge.title")} hint={t("badge.description")}>
-          <BadgeGenerator username={login} />
-        </Collapsible>
-        <CustomExtensionScanner username={login} />
-        <RepoSuggestions topLanguages={analysis.overallLanguages.slice(0, 3).map((l) => l.name)} />
+        <Tools analysis={analysis} />
       </Pane>
     </>
+  );
+}
+function Tools({ analysis }: { analysis: UserAnalysis }) {
+  const { t, locale } = useLocale();
+  const tr = locale === "tr";
+  const login = analysis.user.login;
+  const [current, setCurrent] = useState(0);
+  const panels = [
+    [
+      Tag,
+      t("badge.title"),
+      tr ? "Profil README dosyası" : "Profile README",
+      <BadgeGenerator key="badge" username={login} />,
+    ],
+    [Building2, t("org.title"), "@" + login, <OrgPanel key="org" login={login} />],
+    [
+      FileCode2,
+      t("extensions.title"),
+      tr ? "Dosya türleri" : "File types",
+      <CustomExtensionScanner key="extensions" username={login} />,
+    ],
+    [
+      Compass,
+      t("suggestions.title"),
+      tr ? "Benzer projeler" : "Similar projects",
+      <RepoSuggestions
+        key="suggestions"
+        topLanguages={analysis.overallLanguages.slice(0, 3).map((l) => l.name)}
+      />,
+    ],
+  ] as const;
+  return (
+    <section className="card toolkit">
+      <nav aria-label={t("panels.tools")}>
+        {panels.map(([Icon, title, hint], i) => (
+          <button key={title} aria-pressed={current === i} onClick={() => setCurrent(i)}>
+            <Icon size={19} />
+            <span>
+              {title}
+              <small className="note block truncate">{hint}</small>
+            </span>
+          </button>
+        ))}
+      </nav>
+      <div className="pad">
+        <h3 className="studio-title mb-3">{panels[current][1]}</h3>
+        {panels.map(([, , , child], i) => (
+          <Pane key={i} active={current === i}>
+            {child}
+          </Pane>
+        ))}
+      </div>
+    </section>
   );
 }

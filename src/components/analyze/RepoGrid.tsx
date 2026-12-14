@@ -180,6 +180,8 @@ export default function RepoGrid({
       if (!targetOwner) return;
       if (isSample) {
         setDailyData(buildSampleDailyActivity());
+        setContributedRepos((r) => r ?? buildSampleContributedRepos());
+        fetchedOwner.current = targetOwner.toLowerCase();
         fetchedDailyOwner.current = targetOwner.toLowerCase();
         return;
       }
@@ -319,6 +321,7 @@ export default function RepoGrid({
     return (
       <DailyActivityTab
         apiData={dailyData}
+        retry={() => void fetchDaily(owner)}
         loading={dailyLoading}
         ownedRepos={repos}
         contributedRepos={contributedRepos}

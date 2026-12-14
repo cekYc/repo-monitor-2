@@ -9,10 +9,14 @@ import {
   Flame,
   Recycle,
   UserRound,
+  Clock3,
+  GitCommitHorizontal,
+  Medal,
   type LucideIcon,
 } from "lucide-react";
 import { tokenHeaders } from "@/lib/token";
 import { useLocale } from "@/components/LocaleProvider";
+import { Figures, Bar as Meter } from "./ui/ReportParts";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 
 interface Badge {
@@ -83,154 +87,155 @@ export default function DeveloperPersona({ username }: DeveloperPersonaProps) {
         commits: count,
       }))
     : [];
-
-  const dayChartData = data
-    ? data.commitDays.map((count, i) => ({
-        day: dayNames[i],
-        commits: count,
-      }))
-    : [];
-
-  const earnedBadges = data?.badges.filter((b) => b.earned) || [];
-
-  return (
-    <div className="bg-surface rounded-2xl border border-hairline overflow-hidden">
-      <div className="p-5 flex flex-wrap items-center gap-4">
-        <UserRound className="text-accent" size={30} />
-        <div className="min-w-48 flex-1">
-          <h2 className="t-title">{t("persona.title")}</h2>
-          <p className="t-small text-muted mt-1">
-            {locale === "tr"
+  const tr = locale === "tr";
+  const hour = (n: number) => String(n).padStart(2, "0") + ":00";
+  if (!data)
+    return (
+      <section className="card pad action-intro persona-start">
+        <span className="mark violet">
+          <UserRound size={26} />
+        </span>
+        <div>
+          <h3 className="studio-title">{t("persona.title")}</h3>
+          <p className="text-muted t-small mt-1">
+            {tr
               ? "Commit saatlerini, en aktif günleri ve kazanılan rozetleri incele."
               : "Explore commit times, peak days and earned badges."}
           </p>
+          <div className="criteria">
+            {[Moon, Sunrise, CalendarDays, Globe, Flame, Recycle].map((Icon, i) => (
+              <span className="mark" key={i}>
+                <Icon size={16} />
+              </span>
+            ))}
+          </div>
+          {error && (
+            <p role="alert" className="text-danger mt-3">
+              {error}
+            </p>
+          )}
         </div>
-        {!data && (
-          <button className="btn btn-primary" onClick={fetchPersona} disabled={loading}>
-            {loading ? t("persona.loading") : locale === "tr" ? "Personayı göster" : "Show persona"}
-          </button>
-        )}
+        <button className="btn btn-primary" onClick={fetchPersona} disabled={loading}>
+          {loading
+            ? t("persona.loading")
+            : error
+              ? t("action.retry")
+              : tr
+                ? "Personayı göster"
+                : "Show persona"}
+        </button>
+      </section>
+    );
+  if (!data.totalCommits) return <p className="card pad">{t("persona.noData")}</p>;
+  const badges = data.badges.filter((b) => b.earned);
+  const max = Math.max(...data.commitDays);
+  return (
+    <>
+      <div className="duo">
+        <section className="card pad flow-panel">
+          <Figures
+            items={[
+              [Clock3, tr ? "En aktif saat" : "Peak hour", hour(data.peakHour), "#9473de"],
+              [CalendarDays, tr ? "En aktif gün" : "Peak day", dayNames[data.peakDay], "var(--line)"],
+              [Flame, tr ? "Seri (gün)" : "Streak (days)", data.longestStreak, "#e59d15"],
+              [
+                GitCommitHorizontal,
+                "Commit",
+                data.totalCommits.toLocaleString(locale),
+                "var(--success)",
+              ],
+            ]}
+          />
+          <div className="panel-heading">
+            <h3>{tr ? "Saatlere göre commit" : "Commits by hour"}</h3>
+            <span className="note">UTC</span>
+          </div>
+          <div className="grow min-h-44">
+            <ResponsiveContainer height={184} width="100%" minWidth={0}>
+              <BarChart data={hourChartData} margin={{ left: -26, right: 6 }}>
+                <CartesianGrid vertical={false} strokeDasharray="3 4" stroke="var(--hairline)" />
+                <XAxis
+                  dataKey="hour"
+                  interval={3}
+                  fontSize={11}
+                  tickLine={false}
+                  tick={{ fill: "var(--faint)" }}
+                  axisLine={false}
+                />
+                <YAxis
+                  fontSize={11}
+                  tick={{ fill: "var(--faint)" }}
+                  axisLine={false}
+                  tickLine={false}
+                  allowDecimals={false}
+                />
+                <Tooltip
+                  cursor={{ fill: "var(--panel)" }}
+                  contentStyle={{
+                    background: "var(--surface)",
+                    borderColor: "var(--hairline)",
+                    borderRadius: 10,
+                  }}
+                />
+                <Bar
+                  dataKey="commits"
+                  name="Commit"
+                  fill="var(--line)"
+                  radius={[5, 5, 0, 0]}
+                  isAnimationActive={false}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+        <section className="card pad flow-panel">
+          <h3>{tr ? "Haftanın ritmi" : "Weekly rhythm"}</h3>
+          <div className="ranking days-bars">
+            {[1, 2, 3, 4, 5, 6, 0].map((index) => (
+              <div key={index}>
+                <span>{dayNames[index]}</span>
+                <Meter
+                  value={data.commitDays[index]}
+                  max={max}
+                  color={index === data.peakDay ? "var(--line)" : "#9875e0"}
+                />
+                <b>{data.commitDays[index]}</b>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
-      {data && (
-        <div className="px-5 pb-5 space-y-6 border-t border-hairline">
-          {/* Badges */}
-          {earnedBadges.length > 0 && (
-            <div>
-              <h3 className="text-sm font-semibold text-fg mb-3 mt-4">{t("persona.badges")}</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {earnedBadges.map((badge) => {
-                  const Icon = badgeIcons[badge.id] ?? UserRound;
-                  const nameKey = `persona.${badge.id}` as Parameters<typeof t>[0];
-                  const descKey = `persona.${badge.id}Desc` as Parameters<typeof t>[0];
-                  return (
-                    <div key={badge.id} className="rounded-xl border border-hairline p-4 bg-panel">
-                      <div className="flex items-start gap-3">
-                        <Icon size={22} className="text-accent-text" />
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold text-fg">{t(nameKey)}</p>
-                          <p className="text-xs text-muted mt-0.5">{t(descKey)}</p>
-                          {badge.value && (
-                            <p className="text-xs font-mono text-accent-text mt-1">{badge.value}</p>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {data.totalCommits === 0 && (
-            <p className="text-sm text-gray-400 text-center py-4">{t("persona.noData")}</p>
-          )}
-
-          {data.totalCommits > 0 && (
-            <>
-              {/* Stats Row */}
-              <div className="grid grid-cols-3 gap-3">
-                <div className="bg-panel rounded-xl p-3 text-center">
-                  <div className="text-base font-semibold text-fg">
-                    {`${data.peakHour.toString().padStart(2, "0")}:00`}
-                  </div>
-                  <div className="text-xs text-muted">{t("persona.productivePeak")}</div>
-                </div>
-                <div className="bg-panel rounded-xl p-3 text-center">
-                  <div className="text-base font-semibold text-fg">{dayNames[data.peakDay]}</div>
-                  <div className="text-xs text-muted">{t("persona.activeDays")}</div>
-                </div>
-                <div className="bg-panel rounded-xl p-3 text-center">
-                  <div className="text-base font-semibold text-fg">{data.longestStreak}</div>
-                  <div className="text-xs text-muted">
-                    {locale === "tr" ? "Seri (gün)" : "Streak (days)"}
-                  </div>
-                </div>
-              </div>
-
-              {/* Commit Hour Distribution */}
-              <div>
-                <h3 className="text-sm font-semibold text-fg mb-3">{t("persona.commitHours")}</h3>
-                <div className="h-48">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={hourChartData}>
-                      <CartesianGrid
-                        strokeDasharray="3 3"
-                        stroke="#e5e7eb"
-                        className="dark:opacity-20"
-                      />
-                      <XAxis dataKey="hour" tick={{ fontSize: 10 }} interval={2} stroke="#9ca3af" />
-                      <YAxis tick={{ fontSize: 10 }} stroke="#9ca3af" />
-                      <Tooltip
-                        contentStyle={{
-                          borderRadius: 12,
-                          border: "1px solid var(--hairline)",
-                          background: "var(--surface)",
-                          fontSize: 12,
-                        }}
-                      />
-                      <Bar dataKey="commits" fill="var(--line)" radius={[4, 4, 0, 0]} name="Commits" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-
-              {/* Day Distribution */}
-              <div>
-                <h3 className="text-sm font-semibold text-fg mb-3">{t("persona.activeDays")}</h3>
-                <div className="h-40">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={dayChartData}>
-                      <CartesianGrid
-                        strokeDasharray="3 3"
-                        stroke="#e5e7eb"
-                        className="dark:opacity-20"
-                      />
-                      <XAxis dataKey="day" tick={{ fontSize: 11 }} stroke="#9ca3af" />
-                      <YAxis tick={{ fontSize: 10 }} stroke="#9ca3af" />
-                      <Tooltip
-                        contentStyle={{
-                          borderRadius: 12,
-                          border: "1px solid var(--hairline)",
-                          background: "var(--surface)",
-                          fontSize: 12,
-                        }}
-                      />
-                      <Bar dataKey="commits" fill="#35afa8" radius={[4, 4, 0, 0]} name="Commits" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            </>
-          )}
+      <section className="card pad">
+        <div className="panel-heading">
+          <h3>
+            <Medal size={18} className="text-warning" />
+            {t("persona.badges")} <span className="counter">{badges.length}</span>
+          </h3>
+          <span className="note">
+            {data.languageCount} {tr ? "dil" : "languages"}
+          </span>
         </div>
-      )}
-
-      {/* Error */}
-      {error && (
-        <div className="px-5 pb-4">
-          <p className="text-sm text-red-500">{error}</p>
+        <div className="honours">
+          {badges.map((b, i) => {
+            const Icon = badgeIcons[b.id] ?? UserRound;
+            return (
+              <div key={b.id}>
+                <span className={"mark " + ["violet", "gold", "mint", ""][i % 4]}>
+                  <Icon size={19} />
+                </span>
+                <div>
+                  <b>{t(("persona." + b.id) as Parameters<typeof t>[0])}</b>
+                  <p className="note">{t(("persona." + b.id + "Desc") as Parameters<typeof t>[0])}</p>
+                </div>
+                <strong>{b.value}</strong>
+              </div>
+            );
+          })}
         </div>
-      )}
-    </div>
+        {!badges.length && (
+          <p className="note mt-4">{tr ? "Henüz kazanılmış rozet yok." : "No badges earned yet."}</p>
+        )}
+      </section>
+    </>
   );
 }

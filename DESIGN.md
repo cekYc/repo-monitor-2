@@ -23,14 +23,16 @@ Hesap menüsünde GitHub girişi, çıkış, kota, kişisel erişim anahtarı ve
 
 - **Genel bakış** toplam repo, commit, yıldız ve fork sayılarını gösterir. Günlük grafikte her reponun yakın geçmişinden en fazla 100 commit kullanılır. Tarih aralığı yalnızca grafiği değiştirir. Eski kayıtlarda gün başına commit adedi yoksa grafik o gün etkin olan repo sayısını gösterir. Dil grafiğini büyüterek tüm dillerin bayt ve yüzde değerleri görülebilir.
 - **Repolar ve katkılar** onar satır halinde listelenir. Repo adını seçmek açıklamayı, dil ayrıntılarını, katkı tahminini ve diğer işlemleri açar. Göz düğmesi repoyu genel özetten çıkarır. Liste filtreleri ve sıralama özet hesaplarını etkilemez. PNG için farklı sayfalardaki satırlar birlikte seçilebilir.
-- **Aktivite** günlük akışı ve repo bazlı dökümü, katkı haritasını ve zaman çizelgesini içerir. Satır verisi gelmeyen commit’lerde değişiklik tahmin edilmez. Eklenen ve silinen satırlar ayrı yönlerde çizilir.
-- **Sağlık** herkese açık repolarda README, lisans, açıklama, CI, güncellik ve açık issue oranını gösterir. Proje sıralamasının efor, sunum, odak ve güncellik puanları ayrı bir tabloda yer alır.
-- **İçgörüler** özete dahil edilen repoların ortalamalarını ve tüm projeler arasındaki öne çıkanları gösterir. Hesap sahibi görünürlük analizine de erişebilir.
-- **Persona ve araçlar** gerçek profillerde çalışma alışkanlıkları, organizasyon analizi, rozet, uzantı taraması ve önerilere erişim sağlar.
+- **Aktivite** tarihli kayıtları son commit’ten geriye doğru 30, 60 veya 365 gün için ya da tüm geçmişte gösterir. Aralık yalnızca grafiği değiştirir. Commit eğrisi ile eklenen ve silinen satırların sütunları aynı alanı paylaşır. Satır verisi olmayan kayıtlarda sayı tahmin edilmez. Günlük akışta aynı repo ve tarihe ait açılış ve commit bilgileri tek satırdadır. Repo özetinden veya zaman çizelgesinden bir proje seçilince akış süzülür. Takvim sekmesi gerçek profillerde katkı haritasını da açar.
+- **Sağlık** altı bakım kontrolünü geçen repo sayılarını özetler. Eksik sonucu olan bir kontrolü seçmek ilgili repoları gösterir. Efor, sunum, odak ve güncellik puanları ayrı bir proje sıralamasında kalır.
+- **İçgörüler** son 30 gündeki etkinliği, ortalamaları ve proje sıralamalarını bir araya getirir. Özetten çıkarılan repolar varsa tüm projelere geçilebilir. Hesap sahibinin profil görünürlüğü raporu her zaman tam profili kullanır.
+- **Persona** saat ve haftanın günü dağılımlarını UTC üzerinden gösterir. **Araçlar** içinde rozet, organizasyon, uzantı taraması ve öneriler seçildikçe yüklenir.
+- **Karşılaştır** iki profilin değerlerini aynı satırlarda gösterir. Ayrıntı satırları açılabilir. PNG tüm ayrıntıları içerir.
+- **İzleme listesi** son değişiklikleri ilk sırada gösterir. Bir kaydın geçmişi o satırın altına açılır. Silme işlemi ikinci bir seçim gerektirir.
 
 ## Görsel dil
 
-Renkler ve ortak denetimler `src/app/globals.css` içinde, gezinme ve arama `shell.css` içinde, grafikler ve listeler `report.css` içinde tanımlanır. İlk açılışta açık tema kullanılır. Kaydedilmiş tema ve dil tercihleri önceliklidir. Başlıklar Plus Jakarta Sans, arayüz Inter kullanır. İki yazı tipi de yerel paketten yüklenir.
+Renkler ve ortak denetimler `src/app/globals.css` içinde, gezinme ve arama `shell.css` içinde, genel bakış ve repo listeleri `report.css` içinde tanımlanır. Diğer ekranlar `views.css` ile `ui/ReportParts.tsx` içindeki ortak sayaç, çubuk ve seçim bileşenlerini kullanır. İlk açılışta açık tema kullanılır. Kaydedilmiş tema ve dil tercihleri önceliklidir. Başlıklar Plus Jakarta Sans, arayüz Inter kullanır. İki yazı tipi de yerel paketten yüklenir.
 
 İçerik genişliği en çok 1180 pikseldir. 940 piksel ve altında üst menü ikinci satıra geçer. 800 piksel ve altında genel bakış grafikleri alt alta gelir. 600 piksel ve altında repo satırı iki satıra bölünür. Mobil sağlık görünümünde her proje için kontrol adları sonuçların yanında yazılır.
 

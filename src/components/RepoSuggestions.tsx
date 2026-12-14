@@ -30,7 +30,7 @@ export default function RepoSuggestions({ topLanguages }: RepoSuggestionsProps) 
       const params = new URLSearchParams({
         languages: topLanguages.slice(0, 3).join(","),
       });
-      const res = await fetch(`/api/suggestions?${params}`, { headers:tokenHeaders() });
+      const res = await fetch(`/api/suggestions?${params}`, { headers: tokenHeaders() });
       if (res.ok) {
         const data = await res.json();
         setSuggestions(data.suggestions || []);
@@ -44,72 +44,39 @@ export default function RepoSuggestions({ topLanguages }: RepoSuggestionsProps) 
   }, [topLanguages]);
 
   useEffect(() => {
-    if (!loaded && topLanguages.length > 0) {
+    if (!loaded && !loading && topLanguages.length > 0) {
       const timeout = setTimeout(fetchSuggestions, 0);
       return () => clearTimeout(timeout);
     }
-  }, [fetchSuggestions, loaded, topLanguages.length]);
-
-  if (!loaded && !loading) return null;
-
+  }, [fetchSuggestions, loaded, loading, topLanguages.length]);
   return (
-    <div className="bg-surface rounded-2xl p-6 border border-hairline">
-      <h2 className="text-base font-semibold text-fg mb-1">
-        {t("suggestions.title")}
-      </h2>
-      <p className="text-sm text-muted mb-5">
-        {t("suggestions.description")}
-      </p>
-
-      {loading && (
-        <div className="text-center py-6">
-          <div className="inline-flex items-center gap-2 text-faint text-sm">
-            <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-            </svg>
-            {t("suggestions.loading")}
-          </div>
-        </div>
-      )}
-
-      {!loading && suggestions.length === 0 && (
-        <p className="text-faint text-sm text-center py-4">{t("suggestions.empty")}</p>
-      )}
-
-      {suggestions.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    <>
+      <p className="t-small text-muted">{t("suggestions.description")}</p>
+      {loading || (!loaded && topLanguages.length > 0) ? (
+        <p className="note">{t("suggestions.loading")}</p>
+      ) : !suggestions.length ? (
+        <p className="note">{t("suggestions.empty")}</p>
+      ) : (
+        <div>
           {suggestions.map((repo) => (
             <a
-              key={repo.name}
+              className="suggestion"
               href={repo.html_url}
               target="_blank"
-              rel="noopener noreferrer"
-              className="block bg-panel rounded-xl p-4 border border-hairline hover:border-accent-line transition-colors group"
+              rel="noreferrer"
+              key={repo.html_url}
             >
-              <div className="flex items-start justify-between gap-2 mb-2">
-                <h3 className="text-sm font-bold text-accent-text group-hover:underline truncate">
-                  {repo.name}
-                </h3>
-                {repo.language && (
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-panel text-muted shrink-0">
-                    {repo.language}
-                  </span>
-                )}
+              <div className="min-w-0">
+                <b>{repo.name}</b>
+                <p className="note">{repo.description}</p>
               </div>
-              {repo.description && (
-                <p className="text-xs text-muted line-clamp-2 mb-2">
-                  {repo.description}
-                </p>
-              )}
-              <div className="flex items-center gap-3 text-xs text-faint">
-                <span>⭐ {repo.stargazers_count.toLocaleString()} {t("suggestions.star")}</span>
-                <span>🍴 {repo.forks_count.toLocaleString()}</span>
-              </div>
+              <span className="note">{repo.language}</span>
+              <span>★ {repo.stargazers_count.toLocaleString()}</span>
+              <span>{repo.forks_count} forks</span>
             </a>
           ))}
         </div>
       )}
-    </div>
+    </>
   );
 }

@@ -1,23 +1,38 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useLocale } from "@/components/LocaleProvider";
 import useFormat from "@/components/useFormat";
 import { formatBytes, getLanguageColor } from "@/lib/utils";
 import { getRepoActivityDate, getRepoActivityTimestamp } from "@/lib/repo-activity";
 import type { RepoInfo } from "@/lib/github";
 
-/** Derived observations. Secondary by design: useful once, not part of the
- *  headline read, so they live behind the insights tab. */
-export default function InsightsPanel({ repos }: { repos: RepoInfo[] }) {
-  const { t } = useLocale();
+import {
+  Activity,
+  GitCommitHorizontal,
+  HardDrive,
+  Languages,
+  ArrowUpRight,
+  Star,
+  BookMarked,
+  CalendarPlus,
+  CalendarDays,
+  Code,
+  Clock3,
+  Minimize2,
+  type LucideIcon,
+} from "lucide-react";
+import { Bar, Figures, Switch } from "../ui/ReportParts";
+export default function InsightsPanel({ repos, sample }: { repos: RepoInfo[]; sample: boolean }) {
+  const { t, locale } = useLocale();
+  const tr = locale === "tr";
   const fmt = useFormat();
-
+  const [metric, setMetric] = useState<"monthly" | "bytes" | "stars">("monthly");
   const insights = useMemo(() => {
     if (repos.length === 0) return null;
     const bySize = [...repos].sort((a, b) => b.totalBytes - a.totalBytes);
     const byDate = [...repos].sort(
-      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
     );
     const dominant: Record<string, number> = {};
     for (const r of repos) {
@@ -25,12 +40,12 @@ export default function InsightsPanel({ repos }: { repos: RepoInfo[] }) {
       if (top) dominant[top] = (dominant[top] ?? 0) + 1;
     }
     return {
-      dominant: Object.entries(dominant).sort((a, b) => b[1] - a[1])[0],
+      languages: Object.entries(dominant).sort((a, b) => b[1] - a[1]),
       biggest: bySize[0],
       smallest: bySize[bySize.length - 1],
       mostStarred: [...repos].sort((a, b) => b.stargazers_count - a.stargazers_count)[0],
       mostLangs: [...repos].sort(
-        (a, b) => b.languagePercentages.length - a.languagePercentages.length
+        (a, b) => b.languagePercentages.length - a.languagePercentages.length,
       )[0],
       newest: byDate[0],
       oldest: byDate[byDate.length - 1],
@@ -38,78 +53,133 @@ export default function InsightsPanel({ repos }: { repos: RepoInfo[] }) {
     };
   }, [repos]);
 
-  if (!insights) return <p className="t-caption text-faint">{t("repos.notFound")}</p>;
-
+  if (!insights) return <p className="card pad text-muted">{t("repos.notFound")}</p>;
+  const count = (r: RepoInfo) => r.advancedMetrics?.commitsLastMonth ?? 0;
+  const value = (r: RepoInfo) =>
+    metric === "bytes" ? r.totalBytes : metric === "stars" ? r.stargazers_count : count(r);
+  const ranked = [...repos].sort((a, b) => value(b) - value(a)).slice(0, 5);
+  const records: [LucideIcon, string, RepoInfo, string][] = [
+    [HardDrive, t("insights.biggestRepo"), insights.biggest, formatBytes(insights.biggest.totalBytes)],
+    [
+      Minimize2,
+      t("insights.smallestRepo"),
+      insights.smallest,
+      formatBytes(insights.smallest.totalBytes),
+    ],
+    [
+      Star,
+      t("insights.mostStarred"),
+      insights.mostStarred,
+      fmt.num(insights.mostStarred.stargazers_count) + " ★",
+    ],
+    [
+      Code,
+      t("insights.mostLangs"),
+      insights.mostLangs,
+      insights.mostLangs.languagePercentages.length + " " + t("insights.differentLangs"),
+    ],
+    [Clock3, t("insights.lastUpdated"), insights.recent, fmt.date(getRepoActivityDate(insights.recent))],
+    [CalendarPlus, t("insights.newestRepo"), insights.newest, fmt.date(insights.newest.created_at)],
+    [CalendarDays, t("insights.oldestRepo"), insights.oldest, fmt.date(insights.oldest.created_at)],
+  ];
+  const link = (r: RepoInfo) =>
+    sample ? undefined : "/repo/" + (r.fullName || r.html_url.split("/").slice(-2).join("/"));
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      {insights.dominant && (
-        <Item
-          label={t("insights.favLang")}
-          value={insights.dominant[0]}
-          detail={`${insights.dominant[1]} ${t("insights.favLangDetail")}`}
-          color={getLanguageColor(insights.dominant[0], 0)}
-        />
-      )}
-      <Item
-        label={t("insights.biggestRepo")}
-        value={insights.biggest.name}
-        detail={formatBytes(insights.biggest.totalBytes)}
-      />
-      <Item
-        label={t("insights.mostStarred")}
-        value={insights.mostStarred.name}
-        detail={`★ ${insights.mostStarred.stargazers_count}`}
-      />
-      <Item
-        label={t("insights.mostLangs")}
-        value={insights.mostLangs.name}
-        detail={`${insights.mostLangs.languagePercentages.length} ${t("insights.differentLangs")}`}
-      />
-      <Item
-        label={t("insights.lastUpdated")}
-        value={insights.recent.name}
-        detail={fmt.date(getRepoActivityDate(insights.recent))}
-      />
-      <Item
-        label={t("insights.newestRepo")}
-        value={insights.newest.name}
-        detail={fmt.date(insights.newest.created_at)}
-      />
-      <Item
-        label={t("insights.oldestRepo")}
-        value={insights.oldest.name}
-        detail={fmt.date(insights.oldest.created_at)}
-      />
-      <Item
-        label={t("insights.smallestRepo")}
-        value={insights.smallest.name}
-        detail={formatBytes(insights.smallest.totalBytes)}
-      />
-    </div>
-  );
-}
-
-function Item({
-  label,
-  value,
-  detail,
-  color,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-  color?: string;
-}) {
-  return (
-    <div className="rounded-lg border border-hairline p-3 min-w-0">
-      <div className="t-micro text-faint truncate">{label}</div>
-      <div
-        className="t-small font-medium truncate mt-1"
-        style={color ? { color } : undefined}
-      >
-        {value}
+    <>
+      <div className="duo">
+        <section className="card pad flow-panel">
+          <Figures
+            items={[
+              [Activity, tr ? "Aktif repo" : "Active repos", repos.filter(count).length, "#926be9"],
+              [
+                GitCommitHorizontal,
+                "Commit",
+                fmt.num(repos.reduce((a, r) => a + count(r), 0)),
+                "var(--line)",
+              ],
+              [
+                HardDrive,
+                tr ? "Ort. boyut" : "Avg. size",
+                formatBytes(repos.reduce((a, r) => a + r.totalBytes, 0) / repos.length),
+                "#dda128",
+              ],
+              [
+                Languages,
+                tr ? "Ort. dil" : "Avg. langs",
+                (
+                  repos.reduce((a, r) => a + r.languagePercentages.length, 0) / repos.length
+                ).toLocaleString(fmt.tag, { maximumFractionDigits: 1 }),
+                "var(--success)",
+              ],
+            ]}
+          />
+          <div className="panel-heading flex-wrap">
+            <h3>{tr ? "Öne çıkan projeler" : "Top projects"}</h3>
+            <Switch
+              label={t("repos.sortLabel")}
+              value={metric}
+              onChange={setMetric}
+              options={[
+                ["monthly", "Commit"],
+                ["bytes", t("stats.table.size")],
+                ["stars", t("metric.stars")],
+              ]}
+            />
+          </div>
+          <div className="ranking wide-bars">
+            {ranked.map((r) => (
+              <a key={r.name} href={link(r)}>
+                <span className="truncate">{r.name}</span>
+                <Bar value={value(r)} max={value(ranked[0])} />
+                <b>{metric === "bytes" ? formatBytes(value(r)) : fmt.num(value(r))}</b>
+              </a>
+            ))}
+          </div>
+          <p className="note">
+            {tr
+              ? "Aktif repo ve commit sayıları son 30 günü kapsar."
+              : "Active repository and commit counts cover the past 30 days."}
+          </p>
+        </section>
+        <section className="card pad flow-panel">
+          <h3>{tr ? "Projelerin ana dilleri" : "Primary languages"}</h3>
+          <div className="ranking">
+            {insights.languages.slice(0, 6).map(([name, n], i) => (
+              <div key={name}>
+                <span className="truncate">{name}</span>
+                <Bar value={n} max={repos.length} color={getLanguageColor(name, i)} />
+                <b>{n} repo</b>
+              </div>
+            ))}
+            {!insights.languages.length && <span className="note">{t("visibility.noCode")}</span>}
+          </div>
+          <div className="code-total">
+            <span className="flex items-center gap-2">
+              <BookMarked size={15} />
+              {tr ? "İncelenen repo" : "Repositories analyzed"}
+            </span>
+            <b>{repos.length}</b>
+          </div>
+        </section>
       </div>
-      <div className="t-caption text-faint truncate">{detail}</div>
-    </div>
+      <section className="card pad">
+        <h3 className="studio-title mb-4">{tr ? "Repolardan öne çıkanlar" : "Project highlights"}</h3>
+        <div className="records">
+          {records.map(([Icon, label, r, detail]) => (
+            <a key={label} href={link(r)}>
+              <span>
+                <Icon size={15} />
+                {label}
+              </span>
+              <strong className="truncate">{r.name}</strong>
+              <span>
+                {detail}
+                {!sample && <ArrowUpRight size={14} />}
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
+    </>
   );
 }

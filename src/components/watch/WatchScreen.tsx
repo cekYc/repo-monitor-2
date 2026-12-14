@@ -3,8 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
-import EmptyState from "@/components/ui/EmptyState";
-import { Bookmark, RefreshCw, Search } from "lucide-react";
+import { getRecentSearches, type RecentSearch } from "@/lib/recent";
+import WatchButton from "../WatchButton";
+import { Switch } from "../ui/ReportParts";
+import {
+  Bookmark,
+  RefreshCw,
+  Search,
+  ArrowUpRight,
+  Star,
+  Trash2,
+  ChevronDown,
+  History,
+} from "lucide-react";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useLocale } from "@/components/LocaleProvider";
 import { errorTitleKey, codeFromResponse, toErrorCode, type ErrorCode } from "@/lib/errors";
@@ -50,9 +61,16 @@ export default function WatchScreen() {
   const [items, setItems] = useState<ItemState[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [checkingAll, setCheckingAll] = useState(false);
+  const [recent, setRecent] = useState<RecentSearch[]>([]);
+  const [filter, setFilter] = useState<"all" | "changed" | "repo" | "user">("all");
   const mounted = useRef(true);
 
   const load = useCallback(async () => {
+    setRecent(
+      getRecentSearches()
+        .filter((r) => !r.username.includes("/"))
+        .slice(0, 4),
+    );
     const watches = await listWatches().catch(() => [] as WatchItem[]);
     const states = await Promise.all(
       watches.map(async (watch) => {
@@ -162,6 +180,7 @@ export default function WatchScreen() {
 
   const remove = useCallback(async (id: string) => {
     await removeWatch(id);
+    setFilter("all");
     setItems((prev) => prev.filter((it) => it.watch.id !== id));
   }, []);
 
@@ -174,77 +193,134 @@ export default function WatchScreen() {
       </div>
     );
   }
-
+  const tr = locale === "tr";
+  const shown = items.filter(
+    (item) =>
+      filter === "all" || filter === item.watch.type || (filter === "changed" && item.diff?.hasChanges),
+  );
+  const changes = items.filter((item) => item.diff?.hasChanges).length;
+  const busy = checkingAll || items.some((i) => i.checking);
+  const search = () => window.dispatchEvent(new Event(FOCUS_SEARCH_EVENT));
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="sunset short">
         <h1>{t("watch.title")}</h1>
         <p>{t("watch.subtitle")}</p>
       </div>
-      {items.length > 0 && (
-        <div className="flex flex-wrap gap-3 items-center justify-between mb-5">
-          <strong>
-            {items.length} {locale === "tr" ? "kayıt" : "watched"}
-          </strong>
-          <button
-            className="btn btn-ghost ml-auto"
-            onClick={() => window.dispatchEvent(new Event(FOCUS_SEARCH_EVENT))}
-          >
-            <Search size={15} />
-            {t("watch.emptyCta")}
-          </button>
-          <button
-            onClick={checkAll}
-            disabled={checkingAll || items.some((i) => i.checking)}
-            className="btn btn-primary"
-          >
-            <RefreshCw size={15} className={checkingAll ? "animate-spin" : ""} />
-            {checkingAll ? t("watch.checking") : t("watch.checkAll")}
-          </button>
-        </div>
-      )}
-
-      {items.length === 0 ? (
-        <EmptyState
-          icon={<Bookmark size={28} className="text-accent" />}
-          title={t("watch.empty")}
-          body={t("watch.emptyBody")}
-          action={
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new Event(FOCUS_SEARCH_EVENT))}
-              className="btn btn-primary btn-sm"
-            >
+      {!items.length ? (
+        <section className="card pad watch-start">
+          <div>
+            <span className="mark violet">
+              <Bookmark size={21} />
+            </span>
+            <h2 className="t-title mt-4">{t("watch.empty")}</h2>
+            <p className="text-muted t-small mt-2 max-w-sm">{t("watch.emptyBody")}</p>
+            <button className="btn btn-primary mt-5" onClick={search}>
+              <Search size={16} />
               {t("watch.emptyCta")}
             </button>
-          }
-        />
+          </div>
+          <div>
+            {recent.length ? (
+              <>
+                <h3 className="studio-title mb-3">{tr ? "Son profiller" : "Recent profiles"}</h3>
+                {recent.map((r) => (
+                  <div className="recent-watch" key={r.username}>
+                    <Avatar src={r.avatarUrl} label={r.username} size={30} />
+                    <span className="truncate">@{r.username}</span>
+                    <WatchButton
+                      size="sm"
+                      type="user"
+                      label={r.username}
+                      avatarUrl={r.avatarUrl}
+                      onChange={() => void load()}
+                    />
+                  </div>
+                ))}
+              </>
+            ) : (
+              <ol className="quick-guide">
+                {(tr
+                  ? [
+                      "Profil veya repo sayfasında İzle’yi seç.",
+                      "İlk kontrolle mevcut değerleri kaydet.",
+                      "Tekrar kontrol edip değişimleri gör.",
+                    ]
+                  : [
+                      "Select Watch on a profile or repository.",
+                      "Run a check to record the current values.",
+                      "Check again to see what changed.",
+                    ]
+                ).map((v, i) => (
+                  <li key={i}>
+                    <span>{i + 1}</span>
+                    {v}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </section>
       ) : (
-        <div className="space-y-3">
-          {items.map((item) => (
+        <section className="card watch-list">
+          <header className="list-header">
+            <Switch
+              value={filter}
+              onChange={setFilter}
+              label={t("watch.title")}
+              options={[
+                ["all", (tr ? "Tümü" : "All") + " " + items.length],
+                ["changed", (tr ? "Değişen" : "Changed") + " " + changes],
+                ["user", tr ? "Profiller" : "Profiles"],
+                ["repo", tr ? "Repolar" : "Repos"],
+              ]}
+            />
+            <div className="list-controls">
+              <button className="btn btn-ghost" onClick={search}>
+                <Search size={15} />
+                {t("watch.emptyCta")}
+              </button>
+              <button className="btn btn-primary" disabled={busy} onClick={checkAll}>
+                <RefreshCw size={15} className={checkingAll ? "animate-spin" : ""} />
+                {checkingAll ? t("watch.checking") : t("watch.checkAll")}
+              </button>
+            </div>
+          </header>
+          {shown.length === 0 && (
+            <p className="note pad">
+              {filter === "changed"
+                ? t("watch.noChanges")
+                : tr
+                  ? "Bu grupta kayıt yok."
+                  : "Nothing in this group."}
+            </p>
+          )}
+          {shown.map((item) => (
             <WatchCard
               key={item.watch.id}
               item={item}
-              locale={locale}
               t={t}
+              busy={checkingAll}
+              locale={locale}
               onCheck={() => checkOne(item.watch.id)}
               onRemove={() => remove(item.watch.id)}
             />
           ))}
-        </div>
+        </section>
       )}
     </div>
   );
 }
-
 function WatchCard({
   item,
+  busy,
   locale,
   t,
   onCheck,
   onRemove,
 }: {
   item: ItemState;
+  busy: boolean;
   locale: "tr" | "en";
   t: (k: TranslationKey) => string;
   onCheck: () => void;
@@ -255,131 +331,176 @@ function WatchCard({
   const last = snapshots[snapshots.length - 1];
   const isRepo = watch.type === "repo";
 
+  const [expanded, setExpanded] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const destination = isRepo ? "/repo/" + watch.label : "/?user=" + encodeURIComponent(watch.label);
+  const tr = locale === "tr";
   return (
-    <article className="card p-5 watch-entry">
-      <div className="flex flex-wrap items-center gap-3">
-        <Avatar src={watch.avatarUrl} label={watch.label} size={36} rounded={isRepo ? "lg" : "full"} />
-
-        <div className="min-w-36 flex-1">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-base font-semibold text-fg truncate">{watch.label}</span>
-            <span className="t-caption px-1.5 rounded bg-panel text-faint shrink-0">
-              {isRepo ? t("watch.typeRepo") : t("watch.typeUser")}
+    <article className="watch-entry">
+      <div className="watch-line">
+        <Link
+          href={destination}
+          className="watch-name"
+          title={isRepo ? t("repo.deepDive") : t("watch.viewProfile")}
+        >
+          <Avatar src={watch.avatarUrl} label={watch.label} size={37} rounded={isRepo ? "lg" : "full"} />
+          <div className="min-w-0">
+            <strong className="block truncate">{watch.label}</strong>
+            <span className="note">
+              {isRepo ? t("watch.typeRepo") : t("watch.typeUser")} ·{" "}
+              {last ? formatRelative(last.timestamp, locale) : t("watch.never")}
             </span>
           </div>
-          <p className="t-caption text-faint mt-0.5 tnum">
-            {t("watch.lastChecked")}: {last ? formatRelative(last.timestamp, locale) : t("watch.never")}
-            {snapshots.length > 0 && ` · ${snapshots.length} ${t("watch.snapshots")}`}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Sparkline values={sparkValues(item)} />
-          <button type="button" onClick={onCheck} disabled={checking} className="btn btn-soft btn-sm">
-            {checking ? t("watch.checking") : t("watch.checkNow")}
-          </button>
-          {isRepo ? (
-            <Link href={`/repo/${watch.label}`} className="btn btn-ghost btn-sm">
-              {t("repo.deepDive")}
-            </Link>
+          <ArrowUpRight size={14} />
+        </Link>
+        <div className="watch-changes">
+          {error ? (
+            <p className="t-caption text-danger">{t(errorTitleKey(error))}</p>
+          ) : baseline ? (
+            <p className="t-caption text-muted">{t("watch.baseline")}</p>
+          ) : !diff ? (
+            <p className="t-caption text-faint">{t("watch.noBaseline")}</p>
+          ) : !diff.hasChanges ? (
+            <p className="t-caption text-faint">{t("watch.noChanges")}</p>
           ) : (
-            <Link href={`/?user=${encodeURIComponent(watch.label)}`} className="btn btn-ghost btn-sm">
-              {t("watch.viewProfile")}
-            </Link>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {diff.newReleaseTag && (
+                <Delta tone="accent">
+                  {t("watch.newRelease")} {diff.newReleaseTag}
+                </Delta>
+              )}
+              {diff.addedRepos.length > 0 && (
+                <Delta tone="up">
+                  +{diff.addedRepos.length} {t("watch.newRepos")}
+                </Delta>
+              )}
+              {diff.removedRepos.length > 0 && (
+                <Delta tone="down">
+                  −{diff.removedRepos.length} {t("watch.removedRepos")}
+                </Delta>
+              )}
+              {diff.metrics.map((m) => (
+                <Delta key={m.key} tone={m.delta > 0 ? "up" : "down"}>
+                  {t(`metric.${m.key}` as TranslationKey)} {deltaStr(m.key, m.delta, fmt.tag)}
+                </Delta>
+              ))}
+              {diff.languageShifts.slice(0, 3).map((s) => (
+                <span
+                  key={s.name}
+                  className="inline-flex items-center gap-1.5 h-6 px-2 rounded-pill bg-panel t-caption text-muted tnum"
+                >
+                  <span
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ background: getLanguageColor(s.name, 0) }}
+                  />
+                  {s.name} {s.before.toFixed(0)}→{s.after.toFixed(0)}%
+                </span>
+              ))}
+            </div>
           )}
-          <button
-            type="button"
-            onClick={onRemove}
-            title={t("watch.remove")}
-            aria-label={t("watch.remove")}
-            className="btn btn-ghost btn-sm w-8 px-0 text-faint hover:text-danger"
-          >
-            <svg
-              className="w-3.5 h-3.5"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={2}
-              stroke="currentColor"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+        </div>
+
+        <div className="star-curve" title={t("metric.totalStars")}>
+          {last && (
+            <>
+              <Star size={15} color="#e6a01d" />
+              {fmt.num("stars" in last.data ? last.data.stars : last.data.totalStars)}
+              <Sparkline values={sparkValues(item)} />
+            </>
+          )}
+        </div>
+        <div className="watch-actions">
+          {confirm ? (
+            <>
+              <button
+                className="btn btn-ghost text-danger"
+                disabled={checking || busy}
+                onClick={onRemove}
+              >
+                {tr ? "Kaydı sil" : "Remove"}
+              </button>
+              <button className="btn btn-ghost" onClick={() => setConfirm(false)}>
+                {tr ? "Vazgeç" : "Cancel"}
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={onCheck}
+                disabled={busy || checking}
+                className="btn btn-soft btn-sm"
+              >
+                <RefreshCw size={14} className={checking ? "animate-spin" : ""} />
+                {checking ? t("watch.checking") : t("watch.checkNow")}
+              </button>
+              <button
+                className="tool"
+                disabled={!last}
+                aria-label={tr ? "Kontrol geçmişi" : "Check history"}
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+              >
+                <ChevronDown size={16} />
+              </button>
+              <button
+                title={t("watch.remove")}
+                aria-label={t("watch.remove")}
+                className="tool"
+                disabled={busy || checking}
+                onClick={() => setConfirm(true)}
+              >
+                <Trash2 size={15} />
+              </button>
+            </>
+          )}
         </div>
       </div>
-
-      {last && (
-        <dl className="figures mt-5">
-          {("repoCount" in last.data
-            ? [
-                [t("metric.repoCount"), fmt.num(last.data.repoCount)],
-                [t("metric.totalStars"), fmt.num(last.data.totalStars)],
-                [t("metric.totalForks"), fmt.num(last.data.totalForks)],
-                [t("metric.totalBytes"), formatBytes(last.data.totalBytes)],
-              ]
-            : [
-                [t("metric.totalStars"), fmt.num(last.data.stars)],
-                [t("metric.totalForks"), fmt.num(last.data.forks)],
-                [t("metric.openIssues"), fmt.num(last.data.openIssues)],
-                [t("metric.openPRs"), fmt.num(last.data.openPRs)],
-              ]
-          ).map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <div className="mt-4 pt-4 border-t border-hairline">
-        {error ? (
-          <p className="t-caption text-danger">{t(errorTitleKey(error))}</p>
-        ) : baseline ? (
-          <p className="t-caption text-muted">{t("watch.baseline")}</p>
-        ) : !diff ? (
-          <p className="t-caption text-faint">{t("watch.noBaseline")}</p>
-        ) : !diff.hasChanges ? (
-          <p className="t-caption text-faint">{t("watch.noChanges")}</p>
-        ) : (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {diff.newReleaseTag && (
-              <Delta tone="accent">
-                {t("watch.newRelease")} {diff.newReleaseTag}
-              </Delta>
-            )}
-            {diff.addedRepos.length > 0 && (
-              <Delta tone="up">
-                +{diff.addedRepos.length} {t("watch.newRepos")}
-              </Delta>
-            )}
-            {diff.removedRepos.length > 0 && (
-              <Delta tone="down">
-                −{diff.removedRepos.length} {t("watch.removedRepos")}
-              </Delta>
-            )}
-            {diff.metrics.map((m) => (
-              <Delta key={m.key} tone={m.delta > 0 ? "up" : "down"}>
-                {t(`metric.${m.key}` as TranslationKey)} {deltaStr(m.key, m.delta, fmt.tag)}
-              </Delta>
-            ))}
-            {diff.languageShifts.slice(0, 3).map((s) => (
-              <span
-                key={s.name}
-                className="inline-flex items-center gap-1.5 h-6 px-2 rounded-pill bg-panel t-caption text-muted tnum"
-              >
-                <span
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{ background: getLanguageColor(s.name, 0) }}
-                />
-                {s.name} {s.before.toFixed(0)}→{s.after.toFixed(0)}%
-              </span>
-            ))}
+      {expanded && last && (
+        <div className="snapshot-table">
+          <div>
+            <History size={16} />
+            <b>
+              {snapshots.length} {t("watch.snapshots")}
+            </b>
           </div>
-        )}
-      </div>
+          {[...snapshots].reverse().map(({ data, timestamp }, i) => (
+            <dl key={i}>
+              <div>
+                <dt>{tr ? "Kontrol" : "Check"}</dt>
+                <dd>
+                  {new Date(timestamp).toLocaleString(fmt.tag, {
+                    dateStyle: "short",
+                    timeStyle: "short",
+                  })}
+                </dd>
+              </div>
+              {("repoCount" in data
+                ? [
+                    [t("metric.repoCount"), fmt.num(data.repoCount)],
+                    [t("metric.totalStars"), fmt.num(data.totalStars)],
+                    [t("metric.totalForks"), fmt.num(data.totalForks)],
+                    [t("metric.totalBytes"), formatBytes(data.totalBytes)],
+                  ]
+                : [
+                    [t("metric.totalStars"), fmt.num(data.stars)],
+                    [t("metric.totalForks"), fmt.num(data.forks)],
+                    [t("metric.openIssues"), fmt.num(data.openIssues)],
+                    [t("metric.openPRs"), fmt.num(data.openPRs)],
+                  ]
+              ).map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          ))}
+        </div>
+      )}
     </article>
   );
 }
-
 function Delta({ tone, children }: { tone: "up" | "down" | "accent"; children: React.ReactNode }) {
   const cls =
     tone === "up"
@@ -407,7 +528,7 @@ function Sparkline({ values }: { values: number[] }) {
     .join(" ");
   const rising = values[values.length - 1] >= values[0];
   return (
-    <svg width={w} height={h} className="hidden sm:block shrink-0" aria-hidden>
+    <svg width={w} height={h} className="shrink-0 overflow-visible" aria-hidden>
       <polyline
         points={points}
         fill="none"

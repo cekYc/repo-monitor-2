@@ -13,8 +13,34 @@ interface ContributionHeatmapProps {
   username: string;
 }
 
-const MONTH_LABELS_TR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
-const MONTH_LABELS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH_LABELS_TR = [
+  "Oca",
+  "Şub",
+  "Mar",
+  "Nis",
+  "May",
+  "Haz",
+  "Tem",
+  "Ağu",
+  "Eyl",
+  "Eki",
+  "Kas",
+  "Ara",
+];
+const MONTH_LABELS_EN = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 const DAY_LABELS_TR = ["Pzt", "Çar", "Cum"];
 const DAY_LABELS_EN = ["Mon", "Wed", "Fri"];
 
@@ -35,7 +61,7 @@ export default function ContributionHeatmap({ username }: ContributionHeatmapPro
     setLoading(true);
     try {
       const params = new URLSearchParams({ username });
-      const res = await fetch(`/api/contributions?${params}`, { headers:tokenHeaders() });
+      const res = await fetch(`/api/contributions?${params}`, { headers: tokenHeaders() });
       if (res.ok) {
         const data = await res.json();
         setDays(data.days || []);
@@ -68,10 +94,10 @@ export default function ContributionHeatmap({ username }: ContributionHeatmapPro
   const getColor = (count: number): string => {
     if (count === 0) return "bg-panel";
     const intensity = count / maxCount;
-    if (intensity > 0.75) return "bg-green-600 dark:bg-green-500";
-    if (intensity > 0.5) return "bg-green-500 dark:bg-green-600";
-    if (intensity > 0.25) return "bg-green-400 dark:bg-green-700";
-    return "bg-green-200 dark:bg-green-900";
+    if (intensity > 0.75) return "heat-4";
+    if (intensity > 0.5) return "heat-3";
+    if (intensity > 0.25) return "heat-2";
+    return "heat-1";
   };
 
   // Build weeks grid (columns = weeks, rows = days of week)
@@ -129,18 +155,29 @@ export default function ContributionHeatmap({ username }: ContributionHeatmapPro
   // A month that starts in the last two columns before the next one has no room
   // for its label; dropping it keeps "Kas" and "Ara" from printing over each other.
   const monthHeaders = getMonthHeaders().filter(
-    (mh, i, all) => i === all.length - 1 || all[i + 1].weekIndex - mh.weekIndex >= 3
+    (mh, i, all) => i === all.length - 1 || all[i + 1].weekIndex - mh.weekIndex >= 3,
   );
   const monthAtWeek = new Map(monthHeaders.map((mh) => [mh.weekIndex, mh.label]));
 
   if (loading) {
     return (
-      <div className="card p-4 md:p-5">
+      <div className="pad calendar-heat">
         <h2 className="t-title text-fg mb-4">{t("heatmap.title")}</h2>
         <div className="text-center py-6 t-small text-faint">
           <svg className="animate-spin h-4 w-4 inline mr-2" viewBox="0 0 24 24" fill="none">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+            <circle
+              className="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              strokeWidth="4"
+            />
+            <path
+              className="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+            />
           </svg>
           {t("heatmap.loading")}
         </div>
@@ -150,7 +187,7 @@ export default function ContributionHeatmap({ username }: ContributionHeatmapPro
 
   if (loaded && days.length === 0) {
     return (
-      <div className="card p-4 md:p-5">
+      <div className="pad calendar-heat">
         <h2 className="t-title text-fg mb-4">{t("heatmap.title")}</h2>
         <p className="t-small text-faint text-center py-4">{t("heatmap.noData")}</p>
       </div>
@@ -160,8 +197,8 @@ export default function ContributionHeatmap({ username }: ContributionHeatmapPro
   if (!loaded) return null;
 
   return (
-    <div className="card p-4 md:p-5">
-      <div className="flex items-center justify-between gap-3 mb-4">
+    <div className="pad calendar-heat">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h2 className="t-title text-fg">{t("heatmap.title")}</h2>
         <div className="flex items-center gap-3">
           {source === "events" && (
@@ -207,7 +244,11 @@ export default function ContributionHeatmap({ username }: ContributionHeatmapPro
                     <div
                       key={`${wi}-${dow}`}
                       className={`aspect-square rounded-[3px] ${day ? getColor(day.count) : ""} transition-colors`}
-                      title={day ? `${new Date(day.date).toLocaleDateString(dateLocale)} — ${day.count} ${t("heatmap.events")}` : undefined}
+                      title={
+                        day
+                          ? `${new Date(day.date).toLocaleDateString(dateLocale)} — ${day.count} ${t("heatmap.events")}`
+                          : undefined
+                      }
                     />
                   );
                 })}
@@ -219,10 +260,10 @@ export default function ContributionHeatmap({ username }: ContributionHeatmapPro
           <div className="flex items-center justify-end gap-1 mt-3">
             <span className="text-[10px] text-faint mr-1">{t("heatmap.less")}</span>
             <div className="w-3 h-3 rounded-[3px] bg-panel" />
-            <div className="w-3 h-3 rounded-[3px] bg-green-200 dark:bg-green-900" />
-            <div className="w-3 h-3 rounded-[3px] bg-green-400 dark:bg-green-700" />
-            <div className="w-3 h-3 rounded-[3px] bg-green-500 dark:bg-green-600" />
-            <div className="w-3 h-3 rounded-[3px] bg-green-600 dark:bg-green-500" />
+            <div className="w-3 h-3 rounded-[3px] heat-1" />
+            <div className="w-3 h-3 rounded-[3px] heat-2" />
+            <div className="w-3 h-3 rounded-[3px] heat-3" />
+            <div className="w-3 h-3 rounded-[3px] heat-4" />
             <span className="text-[10px] text-faint ml-1">{t("heatmap.more")}</span>
           </div>
         </div>

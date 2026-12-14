@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./shell.css";
 @import "./report.css";
+@import "./views.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

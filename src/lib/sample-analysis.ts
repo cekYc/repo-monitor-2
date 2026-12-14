@@ -12,9 +12,15 @@ import type {
 export const SAMPLE_DATE = "2026-09-12";
 
 // Daily counts, newest first, summing to each repo's monthly total.
-const activity: Record<string, number[]> = {"atlas-ui":[4,2,1,4,6,2,0,1,2,0,0,3,1,0,2,4,1,0,2,1,0,0,1,2,3,1,0,0,2,1],
-"rust-diffs":[2,1,0,1,3,1,1,0,2,1,0,2,1,0,0,3,0,0,2,1,0,0,0,1,2,1,0,1,1,0],
-"pulse-collector":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,1,0,0,1,0,1,3,1,0,1,1,3,2,1]};
+const activity: Record<string, number[]> = {
+  "atlas-ui": [4, 2, 1, 4, 6, 2, 0, 1, 2, 0, 0, 3, 1, 0, 2, 4, 1, 0, 2, 1, 0, 0, 1, 2, 3, 1, 0, 0, 2, 1],
+  "rust-diffs": [
+    2, 1, 0, 1, 3, 1, 1, 0, 2, 1, 0, 2, 1, 0, 0, 3, 0, 0, 2, 1, 0, 0, 0, 1, 2, 1, 0, 1, 1, 0,
+  ],
+  "pulse-collector": [
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1, 0, 0, 1, 0, 1, 3, 1, 0, 1, 1, 3, 2, 1,
+  ],
+};
 
 interface RepoSeed {
   name: string;
@@ -123,14 +129,13 @@ function buildRepo(seed: RepoSeed): RepoInfo {
 
   const totalDurationDays = Math.max(
     1,
-    Math.round(
-      (new Date(seed.pushed).getTime() - new Date(seed.created).getTime()) / 86_400_000
-    )
+    Math.round((new Date(seed.pushed).getTime() - new Date(seed.created).getTime()) / 86_400_000),
   );
 
   const commitsByDate: Record<string, number> = {};
   activity[seed.name]?.forEach((count, i) => {
-    if (count) commitsByDate[new Date(Date.parse(SAMPLE_DATE) - i * 86400000).toISOString().slice(0, 10)] = count;
+    if (count)
+      commitsByDate[new Date(Date.parse(SAMPLE_DATE) - i * 86400000).toISOString().slice(0, 10)] = count;
   });
   return {
     name: seed.name,
@@ -218,8 +223,8 @@ export function buildSampleContributedRepos(): RepoInfo[] {
       forks_count: 39400,
       size: 154000,
       created_at: "2014-06-06T22:56:04Z",
-      updated_at: "2026-10-18T10:00:00Z",
-      pushed_at: "2026-10-18T12:00:00Z",
+      updated_at: "2026-09-12T10:00:00Z",
+      pushed_at: "2026-09-12T12:00:00Z",
       languages: { Go: 82000000, Shell: 2400000, Python: 1200000 },
       languagePercentages: [
         { name: "Go", value: 95.8, bytes: 82000000 },
@@ -233,11 +238,11 @@ export function buildSampleContributedRepos(): RepoInfo[] {
         activeDays: 14,
         totalDurationDays: 180,
         developmentDensity: 0.08,
-        commitDates: ["2026-08-10", "2026-09-04", "2026-10-12"],
+        commitDates: ["2026-08-10", "2026-09-04", "2026-09-10"],
         projectScore: 94,
         totalCommits: 8,
         commitsLastMonth: 2,
-        lastMaintenance: "2026-10-12T14:20:00Z",
+        lastMaintenance: "2026-09-10T14:20:00Z",
       },
       userContribution: {
         contributedBytes: 1_840_000,
@@ -257,8 +262,8 @@ export function buildSampleContributedRepos(): RepoInfo[] {
       forks_count: 27500,
       size: 98000,
       created_at: "2016-10-05T23:32:51Z",
-      updated_at: "2026-10-18T11:30:00Z",
-      pushed_at: "2026-10-18T13:45:00Z",
+      updated_at: "2026-09-12T11:30:00Z",
+      pushed_at: "2026-09-12T13:45:00Z",
       languages: { JavaScript: 45000000, TypeScript: 42000000, Rust: 12000000 },
       languagePercentages: [
         { name: "JavaScript", value: 45.4, bytes: 45000000 },
@@ -272,11 +277,11 @@ export function buildSampleContributedRepos(): RepoInfo[] {
         activeDays: 9,
         totalDurationDays: 120,
         developmentDensity: 0.075,
-        commitDates: ["2026-07-22", "2026-09-15"],
+        commitDates: ["2026-07-22", "2026-09-02"],
         projectScore: 92,
         totalCommits: 4,
         commitsLastMonth: 1,
-        lastMaintenance: "2026-09-15T09:12:00Z",
+        lastMaintenance: "2026-09-02T09:12:00Z",
       },
       userContribution: {
         contributedBytes: 340_000,
@@ -296,8 +301,8 @@ export function buildSampleContributedRepos(): RepoInfo[] {
       forks_count: 4200,
       size: 45000,
       created_at: "2017-11-01T12:00:00Z",
-      updated_at: "2026-10-17T18:00:00Z",
-      pushed_at: "2026-10-17T19:00:00Z",
+      updated_at: "2026-09-10T18:00:00Z",
+      pushed_at: "2026-09-10T19:00:00Z",
       languages: { TypeScript: 15000000, CSS: 5000000, Rust: 4000000 },
       languagePercentages: [
         { name: "TypeScript", value: 62.5, bytes: 15000000 },
@@ -311,11 +316,11 @@ export function buildSampleContributedRepos(): RepoInfo[] {
         activeDays: 6,
         totalDurationDays: 90,
         developmentDensity: 0.067,
-        commitDates: ["2026-08-01", "2026-10-05"],
+        commitDates: ["2026-08-01", "2026-09-05"],
         projectScore: 88,
         totalCommits: 3,
         commitsLastMonth: 1,
-        lastMaintenance: "2026-10-05T16:30:00Z",
+        lastMaintenance: "2026-09-05T16:30:00Z",
       },
       userContribution: {
         contributedBytes: 174_080,
@@ -330,7 +335,7 @@ export function buildSampleContributedRepos(): RepoInfo[] {
 export function buildSampleDailyActivity(): UserDailyActivityResponse {
   const days: DailyActivityEntry[] = [
     {
-      date: "2026-10-12",
+      date: "2026-09-10",
       reposCreated: [],
       repoCommits: [
         {
@@ -352,7 +357,7 @@ export function buildSampleDailyActivity(): UserDailyActivityResponse {
               sha: "8f3c2a19d4e7b6a1234567890abcdef123456789",
               shortSha: "8f3c2a1",
               message: "scheduler: optimize node affinity scoring allocation",
-              timestamp: "2026-10-12T16:42:00Z",
+              timestamp: "2026-09-10T16:42:00Z",
               url: "https://github.com/kubernetes/kubernetes/commit/8f3c2a1",
               additions: 210,
               deletions: 48,
@@ -361,7 +366,7 @@ export function buildSampleDailyActivity(): UserDailyActivityResponse {
               sha: "4b9e1d02c3f8a7b6543210fedcba9876543210fe",
               shortSha: "4b9e1d0",
               message: "test: add unit benchmarks for pod topology spread",
-              timestamp: "2026-10-12T13:18:00Z",
+              timestamp: "2026-09-10T13:18:00Z",
               url: "https://github.com/kubernetes/kubernetes/commit/4b9e1d0",
               additions: 154,
               deletions: 12,
@@ -370,7 +375,7 @@ export function buildSampleDailyActivity(): UserDailyActivityResponse {
               sha: "1c7a5e88b2d4f0a9876543210abcdef987654321",
               shortSha: "1c7a5e8",
               message: "cleanup: remove deprecated scheduler predicate helpers",
-              timestamp: "2026-10-12T10:05:00Z",
+              timestamp: "2026-09-10T10:05:00Z",
               url: "https://github.com/kubernetes/kubernetes/commit/1c7a5e8",
               additions: 48,
               deletions: 26,
@@ -580,6 +585,92 @@ export function buildSampleDailyActivity(): UserDailyActivityResponse {
     },
   ];
 
+  // Fixed demo line counts complement the daily totals used by the overview.
+  // This fixture is only used for the labelled sample profile.
+  const demoLines = [
+    [0, 0],
+    [190, 61],
+    [140, 32],
+    [86, 64],
+    [298, 74],
+    [170, 41],
+    [57, 25],
+    [80, 41],
+    [241, 95],
+    [74, 19],
+    [0, 0],
+    [213, 55],
+    [102, 63],
+    [0, 0],
+    [144, 30],
+    [352, 181],
+    [86, 55],
+    [0, 0],
+    [262, 64],
+    [74, 29],
+    [0, 0],
+    [60, 20],
+    [122, 30],
+    [94, 49],
+    [208, 75],
+    [194, 25],
+    [52, 46],
+    [76, 15],
+    [239, 84],
+    [102, 79],
+  ];
+  // Split each day's example total across its projects, including rounding
+  // remainders exactly once, even when several projects were active.
+  const remaining = demoLines.map(([added, removed], offset) => ({
+    added,
+    removed,
+    commits: Object.values(activity).reduce((sum, counts) => sum + counts[offset], 0),
+  }));
+  for (const seed of SEEDS) {
+    activity[seed.name]?.forEach((count, offset) => {
+      if (!count) return;
+      const date = new Date(Date.parse(SAMPLE_DATE) - offset * 86400000).toISOString().slice(0, 10);
+      let day = days.find((d) => d.date === date);
+      if (!day) {
+        day = {
+          date,
+          reposCreated: [],
+          repoCommits: [],
+          totalCommits: 0,
+          totalAdditions: 0,
+          totalDeletions: 0,
+        };
+        days.push(day);
+      }
+      if (day.repoCommits.some((c) => c.repoName === seed.name)) return;
+      const rest = remaining[offset];
+      const additions = Math.round((rest.added * count) / rest.commits);
+      const deletions = Math.round((rest.removed * count) / rest.commits);
+      rest.commits -= count;
+      rest.added -= additions;
+      rest.removed -= deletions;
+      day.totalAdditions += additions;
+      day.totalDeletions += deletions;
+      day.repoCommits.push({
+        repoName: seed.name,
+        fullName: "octo-sample/" + seed.name,
+        ownerLogin: "octo-sample",
+        htmlUrl: "https://github.com/octo-sample/" + seed.name,
+        isContributed: false,
+        private: false,
+        primaryLanguage: Object.keys(seed.languages)[0],
+        totalRepoBytes: Object.values(seed.languages).reduce((a, b) => a + b, 0),
+        commitCount: count,
+        additions,
+        deletions,
+        linesKnown: true,
+        commits: [],
+      });
+      day.totalCommits += count;
+    });
+  }
+  days.sort((a, b) => b.date.localeCompare(a.date));
+
   const repoSummaries: RepoActivitySummary[] = SEEDS.map((s) => {
     const totalBytes = Object.values(s.languages).reduce((a, b) => a + b, 0);
     const primaryLanguage = Object.entries(s.languages).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
@@ -600,10 +691,35 @@ export function buildSampleDailyActivity(): UserDailyActivityResponse {
       totalCommits: s.commits,
       totalAdditions: sampleDays.reduce((acc, rc) => acc + rc.additions, 0),
       totalDeletions: sampleDays.reduce((acc, rc) => acc + rc.deletions, 0),
-      linesCommits: sampleDays.reduce((acc, rc) => acc + rc.commitCount, 0),
+      linesCommits: sampleDays.filter((c) => c.linesKnown).reduce((acc, rc) => acc + rc.commitCount, 0),
       currentRepoBytes: totalBytes,
     };
   });
+
+  for (const repo of buildSampleContributedRepos()) {
+    const metrics = repo.advancedMetrics;
+    if (!metrics || !repo.fullName) continue;
+    const known = days
+      .flatMap((d) => d.repoCommits)
+      .filter((c) => c.fullName === repo.fullName && c.linesKnown);
+    repoSummaries.push({
+      fullName: repo.fullName,
+      repoName: repo.name,
+      htmlUrl: repo.html_url,
+      isContributed: true,
+      private: repo.private,
+      primaryLanguage: repo.languagePercentages[0]?.name,
+      createdAt: repo.created_at,
+      currentRepoBytes: repo.totalBytes,
+      firstCommitDate: metrics.commitDates[0] ?? null,
+      lastCommitDate: metrics.commitDates.at(-1) ?? null,
+      activeDays: metrics.activeDays,
+      totalCommits: metrics.totalCommits,
+      totalAdditions: known.reduce((n, c) => n + c.additions, 0),
+      totalDeletions: known.reduce((n, c) => n + c.deletions, 0),
+      linesCommits: known.reduce((n, c) => n + c.commitCount, 0),
+    });
+  }
 
   return {
     username: "octo-sample",
@@ -612,7 +728,7 @@ export function buildSampleDailyActivity(): UserDailyActivityResponse {
     totals: {
       activeDays: days.length,
       reposCreated: SEEDS.length,
-      totalCommits: SEEDS.reduce((acc, s) => acc + s.commits, 0),
+      totalCommits: repoSummaries.reduce((acc, s) => acc + s.totalCommits, 0),
       totalAdditions: repoSummaries.reduce((acc, r) => acc + r.totalAdditions, 0),
       totalDeletions: repoSummaries.reduce((acc, r) => acc + r.totalDeletions, 0),
       linesCommits: repoSummaries.reduce((acc, r) => acc + r.linesCommits, 0),

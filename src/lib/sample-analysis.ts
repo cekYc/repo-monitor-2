@@ -139,6 +139,8 @@ function buildRepo(seed: RepoSeed): RepoInfo {
   });
   return {
     name: seed.name,
+    lastCommitAt: seed.pushed,
+    defaultBranch: "main",
     description: seed.description,
     html_url: `https://github.com/octo-sample/${seed.name}`,
     stargazers_count: seed.stars,

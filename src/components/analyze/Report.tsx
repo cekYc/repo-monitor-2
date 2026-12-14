@@ -8,6 +8,7 @@ import {
   Download,
   FlaskConical,
   HeartPulse,
+  History,
   LayoutGrid,
   UserRound,
   Wrench,
@@ -21,7 +22,7 @@ import Overview, { languageTotals } from "./Overview";
 import RepoGrid from "./RepoGrid";
 import SecondaryPanels from "./SecondaryPanels";
 
-export type View = "overview" | "activity" | "quality" | "insights" | "persona" | "tools";
+export type View = "overview" | "activity" | "quality" | "insights" | "persona" | "tools" | "resume";
 
 import { downloadPng } from "@/lib/export-png";
 
@@ -64,6 +65,7 @@ export default function Report({ analysis, sample }: { analysis: UserAnalysis; s
     ["insights", ChartColumn, t("panels.insights")],
     ["persona", UserRound, t("panels.persona")],
     ["tools", Wrench, t("panels.tools")],
+    ["resume", History, t("resume.title")],
   ] as const;
 
   return (
@@ -127,7 +129,8 @@ export default function Report({ analysis, sample }: { analysis: UserAnalysis; s
         <div className="view-tabs" data-no-export>
           {tabs.map(([id, Icon, title]) =>
             sample && (id === "persona" || id === "tools") ? null : (
-              <button key={id} aria-pressed={view === id} onClick={() => setView(id)}>
+              <button key={id} className={id === "resume" ? "resume-tab" : undefined}
+                aria-pressed={view === id} onClick={() => setView(id)}>
                 <Icon size={16} />
                 {title}
               </button>

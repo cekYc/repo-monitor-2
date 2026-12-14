@@ -31,6 +31,12 @@ Hesap menüsünde GitHub girişi, çıkış, kota, kişisel erişim anahtarı ve
 - **Karşılaştır** iki profilin değerlerini aynı satırlarda gösterir. Ayrıntı satırları açılabilir. PNG tüm ayrıntıları içerir.
 - **İzleme listesi** satırlarında son iki kontrolün farkı görünür. Zaman makinesi satırın altına açılır. Silme işlemi ikinci bir seçim gerektirir.
 
+## Nerede kalmıştım?
+
+Son commit tarihi profil analizinden gelir. Push tarihi commit yerine kullanılmaz. Tarama kullanıcı isteğiyle tek repo veya en fazla beş repo için sıralı çalışır. İlk 50 açık iş güncellenme sırasıyla alınır. PR’lar issue sayısına dahil edilmez. İlk 100 dal içinde varsayılan dal ve aynı commit’teki dallar atlanır. Kısmi veriler işaretlenir. Kota azalınca yeni istek başlatılmaz.
+
+Her repoda önce en son güncellenen açık PR, sonra açık issue, son olarak dal karşılaştırması önerilir. Dal karşılaştırması bir inceleme önerisidir. Dalın birleşme durumu hakkında varsayım yapılmaz. Örnek veriler dış bağlantı açmaz. Tarama sonuçları tarayıcı depolamasına yazılmaz. Sunucu belleğindeki önbellek erişim anahtarına göre ayrılır ve normal sonuçlarda 10 dakika geçerlidir.
+
 ## Eylem merkezi
 
 Sağlık sekmesinde kullanıcı kontrolleri başlattığında yalnızca herkese açık, fork olmayan repolar taranır. Örnek profilde yerel veriler kullanılır. Doğrulanmış eksikler, repo sağlık puanına katkılarına göre sıralanır. README 25, lisans ve CI 20’şer, açıklama 15, güncellik ve açık issue oranı 10’ar puandır. Aynı işi gerektiren repolar tek başlık altında listelenir. Bir görev, sonraki kontrolde ilgili ölçütü geçince listeden kalkar.

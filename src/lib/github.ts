@@ -34,6 +34,9 @@ export interface UserContributionStats {
 
 export interface RepoInfo {
   id?: number; // Stable across renames. Older cached reports may lack this.
+  defaultBranch?: string;
+  archived?: boolean;
+  lastCommitAt?: string | null;
   name: string;
   description: string | null;
   html_url: string;
@@ -130,6 +133,7 @@ export async function fetchUserAnalysis(
     pushed_at?: string | null;
     private: boolean;
     default_branch?: string;
+    archived?: boolean;
   }[] = [];
 
   if (isOwnProfile && token) {
@@ -229,6 +233,7 @@ export async function fetchUserAnalysis(
             per_page: 100,
           });
           const commits = res.data;
+          const head = commits[0]?.commit;
           const lastPage = parseLastPage(res.headers.link);
           totalCommits = lastPage ? lastPage * 100 : commits.length;
 
@@ -309,6 +314,9 @@ export async function fetchUserAnalysis(
 
           return {
             id: repo.id,
+            defaultBranch: repo.default_branch,
+            archived: repo.archived,
+            lastCommitAt: head?.committer?.date ?? head?.author?.date ?? null,
             name: repo.name,
             description: repo.description,
             html_url: repo.html_url,
@@ -352,6 +360,9 @@ export async function fetchUserAnalysis(
 
           return {
             id: repo.id,
+            defaultBranch: repo.default_branch,
+            archived: repo.archived,
+            lastCommitAt: null,
             name: repo.name,
             description: repo.description,
             html_url: repo.html_url,

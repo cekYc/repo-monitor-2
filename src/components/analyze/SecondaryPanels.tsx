@@ -10,6 +10,7 @@ import BadgeGenerator from "@/components/BadgeGenerator";
 import CustomExtensionScanner from "@/components/CustomExtensionScanner";
 import DeveloperPersona from "@/components/DeveloperPersona";
 import HealthScore from "@/components/HealthScore";
+import ResumeProjects from "./ResumeProjects";
 import ProfileVisibility from "@/components/ProfileVisibility";
 import ProjectLeaderboard from "@/components/ProjectLeaderboard";
 import RepoSuggestions from "@/components/RepoSuggestions";
@@ -49,6 +50,9 @@ export default function SecondaryPanels({
 
   return (
     <>
+      <Pane active={view === "resume"}>
+        <ResumeProjects key={sample ? "sample" : analysis.analysisScope} owner={login} repos={repos} sample={sample} />
+      </Pane>
       <Pane active={view === "quality"}>
         <HealthScore username={login} preview={sample ? repos : undefined} />
         <ProjectLeaderboard repos={repos} />

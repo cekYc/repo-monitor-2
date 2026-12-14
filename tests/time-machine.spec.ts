@@ -48,7 +48,6 @@ async function openWatch(page: Page, snapshots: Snapshot[], watches = [repo], ve
       const store = db.createObjectStore("snapshots", { keyPath: "id", autoIncrement: true });
       store.createIndex("watchId", "watchId");
       snapshots.forEach((item) => store.add(item));
-      if (version === 2) db.createObjectStore("inbox", { keyPath: "id" });
     };
     request.onsuccess = () => { request.result.close(); resolve(); };
     request.onerror = () => reject(request.error);

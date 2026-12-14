@@ -56,7 +56,6 @@ export interface Snapshot {
 // ---------------------------------------------------------------------------
 
 const DB_NAME = "repo-monitor-db";
-const DB_VERSION = 1;
 const STORE_WATCHES = "watches";
 const STORE_SNAPSHOTS = "snapshots";
 const MAX_SNAPSHOTS_PER_ITEM = 60;
@@ -74,7 +73,9 @@ function openDb(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise;
 
   dbPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    // Both local schema versions have the same watch and snapshot stores.
+    // Read the installed version without downgrading a newer database.
+    const req = indexedDB.open(DB_NAME);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(STORE_WATCHES)) {
@@ -88,8 +89,18 @@ function openDb(): Promise<IDBDatabase> {
         snap.createIndex("watchId", "watchId", { unique: false });
       }
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => {
+        db.close();
+        dbPromise = null;
+      };
+      resolve(db);
+    };
+    req.onerror = () => {
+      dbPromise = null;
+      reject(req.error);
+    };
   });
 
   return dbPromise;

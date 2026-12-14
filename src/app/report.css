@@ -896,6 +896,9 @@
   .profile-actions {
     margin-left: auto;
   }
+  .profile-actions a.btn span {
+    display: inline;
+  }
   .view-tabs {
     margin: 6px 0 14px;
     gap: 18px;

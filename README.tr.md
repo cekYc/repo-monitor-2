@@ -81,6 +81,7 @@ GitHub kullanıcılarının **kendi yazdığı** repolarını analiz eden, her p
 - **Eylem merkezi** — Sağlık sekmesinde kontrolleri çalıştırarak herkese açık, fork olmayan repolardaki eksikleri mevcut puan ağırlıklarına göre sırala. Repo adına veya kontrol türüne göre filtrele ve ilgili GitHub sayfasını aç. Doğrulanamayan sonuçlar ayrı gösterilir.
 - **Nerede kalmıştım?** — Son commit’e göre sıralanan projeleri tek tek veya beşerli kontrol et. Her proje için önce açık PR, ardından açık issue, son olarak dal karşılaştırması önerilir. Kurallar doğrudan GitHub verilerini kullanır. Kısmi sonuçlar işaretlenir.
 - **Haftalık özet** — Bugün ve önceki altı UTC gününü bir önceki yedi günle karşılaştır. Grafikten bir gün seçerek o gün değişen projeleri gör. Profilin kendi repolarında varsayılan daldaki en yeni 100 commit ve tüm yazarlar kapsanır. İzlenen repolardaki farklar bu dönemin ilk ve son yerel kontrolünden hesaplanır. Özet tarayıcıda çalışır, ek GitHub isteği, e-posta veya zamanlanmış iş gerektirmez.
+- **Geliştirici vitrini** — Genel bakış → Vitrin üzerinden en fazla altı proje seç, sırala ve bağlantıyı kopyala. `/p/<kullanıcı>` varsayılan olarak en çok yıldız alan üç projeyi gösterir. Her bağlantı kendi seçimini taşır. GitHub hesabında değişiklik yapılmaz. İstatistikler profilin doğrulanan tüm açık, fork olmayan repolarını kapsar. Görünürlük her açılışta oturumsuz doğrulanır. Örneği `/p` adresinde deneyebilirsin.
 - **Geliştirici Personası & Oyunlaştırma** — 6 rozet: 🦉 Gece Kuşu, 🐦 Erken Kalkan, ⚔️ Hafta Sonu Savaşçısı, 🌍 Poliglot, 🔥 Seri Yapıcı, ♻️ Refactor Ustası
 - **Özel Uzantı Tarayıcı** — Özel dosya uzantıları tanımlayın ve repoları GitHub Trees API ile tarayın
 - **Akıllı Sunucu Cache** — Stale-while-revalidate caching, `X-Cache` header (HIT/STALE/MISS)
@@ -161,6 +162,7 @@ Tarayıcıda [http://localhost:3000](http://localhost:3000) adresine gidin.
 | `GET /api/commit-history?owner=&repo=` | Dil bazlı commit geçmişi |
 | `GET /api/health-score?username=` | Repo sağlık & güvenlik skoru |
 | `POST /api/resume` | Bir reponun açık PR, issue ve dallarını kontrol eder. JSON gövdesi `owner`, `repo` ve isteğe bağlı `defaultBranch` alanlarını içerir. |
+| `GET /api/public-profile?user=` | Herkese açık vitrin verileri. OAuth, kişisel erişim anahtarı ve kayıtlı sahip analizi kullanılmaz. |
 | `GET /api/persona?username=` | Geliştirici personası & rozetler |
 | `GET /api/scan-extensions?username=&extensions=` | Özel uzantı taraması |
 | `GET /api/rate-limit` | GitHub API rate limit durumu |

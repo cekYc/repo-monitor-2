@@ -22,8 +22,9 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
 
-  // Skip non-GET and API requests
-  if (request.method !== "GET" || request.url.includes("/api/")) {
+  // Public profiles always require a new anonymous visibility check.
+  const path = new URL(request.url).pathname;
+  if (request.method !== "GET" || path === "/p" || path.startsWith("/p/") || path.startsWith("/api/")) {
     return;
   }
 

@@ -10,6 +10,7 @@
 | `/repo/[owner]/[repo]` | Katkıcılar, commit temposu ve geçmişi, diller, sürümler, bakım kontrolleri |
 | `/compare?a=...&b=...` | İki geliştiricinin verilerini karşılaştırma, bağlantıyı paylaşma ve PNG indirme |
 | `/watch` | Bu tarayıcıda izlenen hesapların ve repoların kayıtlarını karşılaştırma |
+| `/p`, `/p/<kullanıcı>` | Örnek vitrin ve bağlantıya özel proje seçimiyle herkese açık geliştirici vitrini |
 
 `AppFrame` üst menüyü, tema ve dil seçimlerini, hesap menüsünü ve aramayı taşır. `/` ve `Ctrl/⌘ + K` aramayı açar. Kullanıcı adı, organizasyon, `sahip/repo` veya GitHub bağlantısı girilebilir. Repo listesindeki arama yalnızca açık listeyi filtreler.
 
@@ -30,6 +31,14 @@ Hesap menüsünde GitHub girişi, çıkış, kota, kişisel erişim anahtarı ve
 - **Persona** saat ve haftanın günü dağılımlarını UTC üzerinden gösterir. **Araçlar** içinde rozet, organizasyon, uzantı taraması ve öneriler seçildikçe yüklenir.
 - **Karşılaştır** iki profilin değerlerini aynı satırlarda gösterir. Ayrıntı satırları açılabilir. PNG tüm ayrıntıları içerir.
 - **İzleme listesi** satırlarında son iki kontrolün farkı görünür. Zaman makinesi satırın altına açılır. Silme işlemi ikinci bir seçim gerektirir.
+
+## Geliştirici vitrini
+
+`?user=` etkileşimli analiz ekranını paylaşır. PNG raporun o andaki görüntüsüdür. Vitrin, farklı kitlelere farklı proje sıraları sunmak ve bağlantı açıldığında güncel verileri göstermek için tasarlandı. Her ziyaretçi kendi bağlantısını oluşturabilir. GitHub profili ve diğer bağlantılar değişmez. Varsayılan sıralama yıldız sayısına, eşitlikte son push tarihine dayanır. Seçilen en fazla altı proje `pick` parametresinde repo kimliklerinden türetilen anahtarlarla taşınır. Repo isimleri ve istatistikler bağlantıya yazılmaz.
+
+Vitrin oturum, arama geçmişi, koleksiyon ve izleme listesi bileşenlerini yüklemez. Sunucu GitHub’a kimlik bilgisi göndermeden erişir. Sahip kimliği ve kullanıcı adı eşleşmeyen, görünürlüğü doğrulanamayan, özel veya fork olan repolar hem liste hem hesaplamalar dışında kalır. İstatistikler doğrulanan açık repo kümesinden hesaplanır. Dil sayıları her reponun ana dilini, son 30 gün sayısı bu dönemde push alan repo sayısını gösterir.
+
+GitHub sayfaları sırayla, en fazla beş sayfa ve sayfa başına yüz repo olacak şekilde okunur. Sınır veya düşük kota nedeniyle kesilen sonuçlar işaretlenir. Önbellekte yalnızca izin verilen alanlar bulunur ve her açılışta GitHub’ın güncel yanıtı veya ETag doğrulaması gerekir. Kontrol başarısızsa eski sonuç gösterilmez. Artık erişilemeyen projeler seçime geri eklenmez. Örnek vitrin sabit örnek verilerle çalışır.
 
 ## Haftalık özet
 

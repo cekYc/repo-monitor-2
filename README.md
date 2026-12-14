@@ -89,6 +89,7 @@ GitHub profiles show a tiny language bar, but it doesn't tell you much. If you w
 - **Action Center** — Run checks under Health to see confirmed maintenance tasks for public, non-fork repositories. Filter by repository or check, follow GitHub links and review priorities based on existing score weights. Unverified checks are flagged separately.
 - **Where was I?** — Check one project or up to five in last-commit order. Each project suggests an open pull request, an open issue or a branch comparison, in that order. The rules use GitHub data directly. Partial results are labeled.
 - **Weekly digest** — Compare today and the previous six UTC days with the preceding seven. Pick a day to see which projects changed. Commit counts cover all authors in the profile’s own repositories, using up to 100 recent commits per default branch. Watched repo changes use the first and last local checks within the period. The digest runs in your browser with no additional GitHub requests, email or scheduling.
+- **Public developer showcase** — Open Overview → Showcase, pick and order up to six projects, then copy the link. `/p/<login>` highlights the three most starred public projects by default. Each custom link keeps its own selection without changing the GitHub account. Public counts cover all verified, non-fork repositories owned by the profile. The page rechecks visibility anonymously on every load. Try the isolated demo at `/p`.
 - **Developer Persona & Gamification** — Commit time analysis → 6 unlockable badges: 🦉 Night Owl, 🐦 Early Bird, ⚔️ Weekend Warrior, 🌍 Polyglot, 🔥 Streaker, ♻️ Refactor Master
 - **Custom Extension Scanner** — Define custom file extensions (e.g. `.cky` → Ceky Lang) and scan all repos using GitHub Trees API
 - **Smart Server Cache** — Stale-while-revalidate caching with background revalidation, `X-Cache` headers (HIT/STALE/MISS)
@@ -181,6 +182,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `GET /api/commit-history?owner=&repo=` | Commit history by language |
 | `GET /api/health-score?username=` | Repo health & security score |
 | `POST /api/resume` | Check one project's open PRs, issues and branches. JSON fields are `owner`, `repo` and optional `defaultBranch`. |
+| `GET /api/public-profile?user=` | Anonymous showcase data only. No OAuth, PAT or fallback to a saved owner report. |
 | `GET /api/persona?username=` | Developer persona & badges |
 | `GET /api/scan-extensions?username=&extensions=` | Custom extension scan |
 | `GET /api/rate-limit` | GitHub API rate limit status |

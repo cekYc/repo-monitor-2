@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { ChartNoAxesCombined, Columns2, Bookmark, Search } from "lucide-react";
 import { type ReactNode } from "react";
 import { useLocale } from "@/components/LocaleProvider";
+import { SessionProvider } from "@/components/SessionProvider";
 import { FOCUS_SEARCH_EVENT } from "@/lib/ui-events";
 import useWatchCount from "./useWatchCount";
 import GlobalSearch from "./GlobalSearch";
@@ -19,8 +20,15 @@ const pages = [
 ] as const;
 
 export default function AppFrame({ children }: { children: ReactNode }) {
-  const { t, locale } = useLocale();
   const path = usePathname();
+  // Public profiles have their own navigation and never mount session,
+  // recent-search, quota or local watchlist controls.
+  if (path === "/p" || path.startsWith("/p/")) return children;
+  return <SessionProvider><Workspace path={path}>{children}</Workspace></SessionProvider>;
+}
+
+function Workspace({ children, path }: { children: ReactNode; path: string }) {
+  const { t, locale } = useLocale();
   const count = useWatchCount();
   const home = path === "/";
   return (

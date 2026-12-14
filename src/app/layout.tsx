@@ -6,7 +6,6 @@ import "./globals.css";
 import "./weekly.css";
 import { ThemeProvider, type Theme } from "@/components/ThemeProvider";
 import { LocaleProvider } from "@/components/LocaleProvider";
-import { SessionProvider } from "@/components/SessionProvider";
 import AppFrame from "@/components/shell/AppFrame";
 import type { Locale } from "@/lib/i18n";
 
@@ -75,9 +74,7 @@ export default async function RootLayout({
       <body className="antialiased">
         <ThemeProvider initialTheme={theme}>
           <LocaleProvider initialLocale={locale}>
-            <SessionProvider>
-              <AppFrame>{children}</AppFrame>
-            </SessionProvider>
+            <AppFrame>{children}</AppFrame>
           </LocaleProvider>
         </ThemeProvider>
       </body>

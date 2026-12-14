@@ -10,6 +10,7 @@ import {
   FlaskConical,
   HeartPulse,
   History,
+  PanelsTopLeft,
   LayoutGrid,
   UserRound,
   Wrench,
@@ -19,6 +20,7 @@ import useFormat from "../useFormat";
 import WatchButton from "../WatchButton";
 import Avatar from "../ui/Avatar";
 import type { UserAnalysis } from "@/lib/github";
+import { showcasePath } from "@/lib/showcase";
 import Overview, { languageTotals } from "./Overview";
 import RepoGrid from "./RepoGrid";
 import SecondaryPanels from "./SecondaryPanels";
@@ -117,6 +119,12 @@ export default function Report({ analysis, sample, analyzedAt }: {
           </div>
           <div className="profile-actions" data-no-export>
             {!sample && <WatchButton type="user" label={user.login} avatarUrl={user.avatar_url} />}
+            {view === "overview" && (
+              <a href={sample ? "/p" : showcasePath(user.login)} className="btn btn-soft"
+                aria-label={t("showcase.open")} title={t("showcase.open")}>
+                <PanelsTopLeft size={16} /><span>{t("showcase.short")}</span>
+              </a>
+            )}
             {view === "overview" && (
               <button
                 disabled={exporting}

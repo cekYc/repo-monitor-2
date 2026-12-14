@@ -1,4 +1,4 @@
-const CACHE_NAME = "repo-monitor-v1";
+const CACHE_NAME = "repo-monitor-v2";
 const STATIC_ASSETS = ["/", "/favicon.ico"];
 
 self.addEventListener("install", (event) => {
@@ -24,7 +24,7 @@ self.addEventListener("fetch", (event) => {
 
   // Public profiles always require a new anonymous visibility check.
   const path = new URL(request.url).pathname;
-  if (request.method !== "GET" || path === "/p" || path.startsWith("/p/") || path.startsWith("/api/")) {
+  if (request.method !== "GET" || path === "/private" || path === "/p" || path.startsWith("/p/") || path.startsWith("/api/")) {
     return;
   }
 

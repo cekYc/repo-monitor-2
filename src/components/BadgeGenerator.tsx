@@ -13,7 +13,7 @@ export default function BadgeGenerator({ username }: BadgeGeneratorProps) {
   const [copied, setCopied] = useState<string | null>(null);
 
   const baseUrl =
-    typeof window !== "undefined" ? window.location.origin : "https://ceky-repo-monitor.vercel.app";
+    typeof window !== "undefined" ? window.location.origin : "https://repom.eraycicek.dev";
   const badgeShareUrl = `${baseUrl}/api/badge/${username}`;
   const profileUrl = `${baseUrl}/?user=${username}`;
 

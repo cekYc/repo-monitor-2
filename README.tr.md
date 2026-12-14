@@ -6,7 +6,7 @@
 
 GitHub kullanıcılarının **kendi yazdığı** repolarını analiz eden, her projede hangi dili ne kadar kullandığını gösteren ve tüm repoların genel dil dağılımını grafiklerle sunan bir web uygulaması. GitHub ile giriş yaparak **private repolarınızı** da analiz edebilirsiniz.
 
-[![Canlı Demo](https://img.shields.io/badge/▶_Canlı_Demo-ceky--repo--monitor.vercel.app-black?style=for-the-badge&logo=vercel)](https://ceky-repo-monitor.vercel.app)
+[![Canlı Demo](https://img.shields.io/badge/▶_Canlı_Demo-repom.eraycicek.dev-black?style=for-the-badge&logo=vercel)](https://repom.eraycicek.dev)
 
 ![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?logo=typescript)
@@ -16,9 +16,9 @@ GitHub kullanıcılarının **kendi yazdığı** repolarını analiz eden, her p
 
 ### Dil Badge'i (Repo Monitor ile oluşturuldu)
 
-![cekYc Languages](https://ceky-repo-monitor.vercel.app/api/badge/cekYc)
+![cekYc Languages](https://repom.eraycicek.dev/api/badge/cekYc)
 
-> Kendi badge'inizi ekleyin: `![Languages](https://ceky-repo-monitor.vercel.app/api/badge/KULLANICI_ADINIZ)`
+> Kendi badge'inizi ekleyin: `![Languages](https://repom.eraycicek.dev/api/badge/KULLANICI_ADINIZ)`
 
 </div>
 
@@ -45,8 +45,8 @@ GitHub kullanıcılarının **kendi yazdığı** repolarını analiz eden, her p
 
 ### Kimlik Doğrulama
 - **GitHub OAuth ile Giriş** — GitHub hesabınızla OAuth 2.0 üzerinden oturum açın
-- **Private Repo Erişimi** — Kendi profilinizi analiz ederken private repolarınız da dahil edilir
-- **Güvenli Oturum** — Access token'lar imzalı HttpOnly cookie'lerde saklanır (JWT, `jose` kütüphanesi) — localStorage veya URL parametrelerinde asla
+- **Özel repolar** — GitHub App ile seçtiğiniz gizli repoların istatistikleri yalnızca `/private` ekranında görünür.
+- **Güvenli oturum** — Şifreli HttpOnly çerez, PKCE ve en fazla 8 saatlik oturum. Kişisel erişim anahtarı kabul edilmez.
 - **CSRF Koruması** — Her giriş akışında OAuth state parametresi doğrulaması
 
 ### Temel Analiz
@@ -60,7 +60,7 @@ GitHub kullanıcılarının **kendi yazdığı** repolarını analiz eden, her p
 - **12 İçgörü Metriği** — Baskın dil, ortalama repo boyutu, en aktif repo ve daha fazlası
 
 ### Arama & Navigasyon
-- **URL ile Paylaşım** — `ceky-repo-monitor.vercel.app/?user=cekYc` → otomatik analiz
+- **URL ile Paylaşım** — `repom.eraycicek.dev/?user=cekYc` → otomatik analiz
 - **Son Aramalar** — Son 8 arama tıklanabilir chip olarak saklanır
 - **Sıralama & Filtreleme** — Dile göre filtrele, güncelleme/yıldız/boyut/dil sayısı/isme göre sırala
 - **Fork Filtreleme** — Sadece kullanıcının kendisinin yazdığı repolar
@@ -96,7 +96,7 @@ GitHub kullanıcılarının **kendi yazdığı** repolarını analiz eden, her p
 - **İngilizce / Türkçe (i18n)** — 250+ çeviri anahtarı
 - **Gerçek Zamanlı İlerleme** — SSE streaming ile hangi repo analiz ediliyor göstergesi
 - **İstemci Tarafı Cache** — Sonuçlar 30 dakika cache'lenir
-- **Girişsiz Kullanım** — Token olmadan saatte 60 istek; GitHub ile giriş yapınca 5.000 istek + private repolar
+- **Girişsiz kullanım** — Herkese açık profil analizleri hesap gerektirmez.
 
 ## Kurulum
 
@@ -118,19 +118,27 @@ npm install
 Proje kökünde `.env.local` dosyası oluşturun:
 
 ```env
-# GitHub OAuth App (https://github.com/settings/developers)
+# İsteğe bağlı OAuth App. Genel analizlerde yalnızca read:user kabul edilir.
 GITHUB_CLIENT_ID=client_id_buraya
 GITHUB_CLIENT_SECRET=client_secret_buraya
 
-# JWT imzalama sırrı — üretmek için:
+# Oturum şifreleme anahtarı için en az 32 rastgele bayt kullanın.
 # node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-JWT_SECRET=32_karakter_secret_buraya
+APP_SESSION_KEY=
+GITHUB_APP_ID=
+GITHUB_APP_SLUG=
+GITHUB_APP_CLIENT_ID=
+GITHUB_APP_CLIENT_SECRET=
 
 # Uygulama URL'i
 NEXTAUTH_URL=http://localhost:3000
 ```
 
-GitHub OAuth App oluşturmak için:
+[GitHub App](https://github.com/settings/apps) için yalnızca **Metadata → Read-only** iznini seçin. Contents ve tüm yazma izinleri kapalı kalmalı. Webhook gerekmez. Geri dönüş adresi uygulama adresinize `/api/auth/callback` eklenerek oluşturulur. Kurulum sonrası adresi `/private` olarak ayarlayın. Uygulamanın özel anahtarı kullanılmaz.
+
+Yeni sürüm eski oturumları reddeder. Önceki OAuth iznini [GitHub ayarlarından](https://github.com/settings/applications) iptal edebilirsiniz. Eski ortam değişkenlerini güncellerken yeni sürümü tekrar dağıtın.
+
+Herkese açık profil analizi için isteğe bağlı OAuth App kurulumu
 1. [github.com/settings/developers](https://github.com/settings/developers) → **New OAuth App**
 2. **Authorization callback URL**: `http://localhost:3000/api/auth/callback` (lokal için)
 3. **Client ID**'yi kopyalayın, **Client Secret** oluşturun
@@ -145,14 +153,15 @@ Tarayıcıda [http://localhost:3000](http://localhost:3000) adresine gidin.
 
 ## Kullanım
 
-1. **Girişsiz** — GitHub kullanıcı adı yazıp **Analiz Et**'e tıklayın (sadece public repolar, saatte 60 istek)
-2. **GitHub ile Giriş Yaparak** — Sağ üst köşedeki **GitHub ile Giriş Yap** butonuna tıklayın; kendi profilinizde private repolar da görünür, saatte 5.000 istek hakkınız olur
+1. Herkese açık analiz için bir GitHub kullanıcı adı girin.
+2. Özel repolar için **Özel** sekmesini açın ve GitHub’da repo seçin. Kod boyutu dil baytlarının toplamıdır. Geçmiş commit, dosya ağacı ve README taraması bu ekranda kapalıdır.
 
 ## API Endpoint'leri
 
 | Endpoint | Açıklama |
 |---|---|
-| `GET /api/analyze?username=` | Tam kullanıcı analizi — token oturum cookie'sinden okunur |
+| `GET /api/analyze?username=` | Herkese açık profil analizi |
+| `GET /api/private?offset=0` | GitHub App oturumuna ait 20 özel repo ve dil dağılımı. İzinler her istekte kontrol edilir. |
 | `GET /api/analyze-stream?username=` | SSE streaming analiz + ilerleme |
 | `GET /api/analyze-org?org=` | Organizasyon analizi |
 | `GET /api/repo-analysis?owner=&repo=` | Derin tek-repo analizi (katkıcılar, bus factor, commit temposu, sürümler, sağlık) |

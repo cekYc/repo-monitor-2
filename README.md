@@ -6,7 +6,7 @@
 
 Analyze any GitHub user's public (non-fork) repositories and get a complete breakdown of their programming language usage — per repo and across all projects — with interactive charts and detailed statistics. Sign in with GitHub to also analyze your **private repositories**.
 
-[![Live Demo](https://img.shields.io/badge/▶_Live_Demo-ceky--repo--monitor.vercel.app-black?style=for-the-badge&logo=vercel)](https://ceky-repo-monitor.vercel.app)
+[![Live Demo](https://img.shields.io/badge/▶_Live_Demo-repom.eraycicek.dev-black?style=for-the-badge&logo=vercel)](https://repom.eraycicek.dev)
 
 ![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)
@@ -18,9 +18,9 @@ Analyze any GitHub user's public (non-fork) repositories and get a complete brea
 
 ### Language Badge (powered by Repo Monitor)
 
-![cekYc Languages](https://ceky-repo-monitor.vercel.app/api/badge/cekYc)
+![cekYc Languages](https://repom.eraycicek.dev/api/badge/cekYc)
 
-> Add your own badge: `![Languages](https://ceky-repo-monitor.vercel.app/api/badge/YOUR_USERNAME)`
+> Add your own badge: `![Languages](https://repom.eraycicek.dev/api/badge/YOUR_USERNAME)`
 
 </div>
 
@@ -53,8 +53,8 @@ GitHub profiles show a tiny language bar, but it doesn't tell you much. If you w
 
 ### Authentication
 - **GitHub OAuth Login** — Sign in with your GitHub account via OAuth 2.0
-- **Private Repository Access** — When signed in as yourself, your private repos are included in the analysis
-- **Secure Sessions** — Access tokens are stored in signed, HttpOnly cookies (JWT via `jose`) — never in localStorage or URL parameters
+- **Private repositories** — Only the separate `/private` workspace displays metadata for your selected private repositories.
+- **Session security** — Encrypted HttpOnly cookie, PKCE and an eight-hour maximum session. Personal access tokens are not accepted.
 - **CSRF Protection** — OAuth state parameter validation on every login flow
 
 ### Core Analysis
@@ -68,7 +68,7 @@ GitHub profiles show a tiny language bar, but it doesn't tell you much. If you w
 - **12 Insight Metrics** — Dominant language, average repo size, most active repo, and more
 
 ### Search & Navigation
-- **URL Sharing** — `ceky-repo-monitor.vercel.app/?user=cekYc` → auto-analyze
+- **URL Sharing** — `repom.eraycicek.dev/?user=cekYc` → auto-analyze
 - **Recent Searches** — Last 8 searches saved as clickable chips
 - **Sort & Filter** — Filter by language, sort by update date / stars / size / language count / name
 - **Fork Exclusion** — Only analyzes repositories the user authored
@@ -104,7 +104,7 @@ GitHub profiles show a tiny language bar, but it doesn't tell you much. If you w
 - **English / Turkish (i18n)** — Full bilingual support with 250+ translation keys
 - **Real-time Progress** — SSE streaming shows which repo is being analyzed
 - **Client-Side Caching** — Results cached for 30 minutes
-- **No Login Required** — Works without authentication (60 req/hr); sign in with GitHub for 5,000 req/hr + private repos
+- **Anonymous access** — Public profile analysis works without a login.
 
 ## Tech Stack
 
@@ -138,19 +138,27 @@ npm install
 Create a `.env.local` file in the project root:
 
 ```env
-# GitHub OAuth App (https://github.com/settings/developers)
+# Optional OAuth app for public analytics. Only read:user is accepted.
 GITHUB_CLIENT_ID=your_client_id
 GITHUB_CLIENT_SECRET=your_client_secret
 
-# JWT signing secret — generate with:
+# Use at least 32 random bytes for session encryption.
 # node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-JWT_SECRET=your_32_char_secret
+APP_SESSION_KEY=
+GITHUB_APP_ID=
+GITHUB_APP_SLUG=
+GITHUB_APP_CLIENT_ID=
+GITHUB_APP_CLIENT_SECRET=
 
 # App URL
 NEXTAUTH_URL=http://localhost:3000
 ```
 
-To create a GitHub OAuth App:
+Register a [GitHub App](https://github.com/settings/apps) with **Metadata → Read-only**. Leave Contents and every write permission off. Disable webhooks. Append `/api/auth/callback` to your app origin for the callback and use `/private` for the post-installation page. No GitHub App private key is used.
+
+Older cookies are rejected. Revoke previous OAuth authorizations in [GitHub settings](https://github.com/settings/applications). Redeploy after changing the environment.
+
+Optional OAuth app for public profiles
 1. Go to [github.com/settings/developers](https://github.com/settings/developers) → **New OAuth App**
 2. Set **Authorization callback URL** to `http://localhost:3000/api/auth/callback` (for local dev)
 3. Copy the **Client ID** and generate a **Client Secret**
@@ -165,14 +173,15 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ### Usage
 
-1. **Without login** — Enter any GitHub username and click **Analyze** (public repos only, 60 req/hr)
-2. **With GitHub login** — Click **Sign in with GitHub** in the top-right corner; your own profile will include private repositories and you get 5,000 req/hr
+1. Enter a GitHub username to analyze public repositories.
+2. Open **Private** and select repositories on GitHub. Code size sums the bytes per language. This view skips commit history, file trees and README checks.
 
 ## API Endpoints
 
 | Endpoint | Description |
 |---|---|
-| `GET /api/analyze?username=` | Full user analysis (JSON) — reads token from session cookie |
+| `GET /api/analyze?username=` | Public profile analysis |
+| `GET /api/private?offset=0` | Up to 20 private repositories and their language breakdowns. Access is checked on every request. |
 | `GET /api/analyze-stream?username=` | SSE streaming analysis with progress |
 | `GET /api/analyze-org?org=` | Organization analysis |
 | `GET /api/repo-analysis?owner=&repo=` | Deep single-repo analysis (contributors, bus factor, commit cadence, releases, hygiene) |

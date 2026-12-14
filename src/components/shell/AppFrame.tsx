@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartNoAxesCombined, Columns2, Bookmark, Search } from "lucide-react";
+import { ChartNoAxesCombined, Columns2, Bookmark, Search, LockKeyhole } from "lucide-react";
 import { type ReactNode } from "react";
 import { useLocale } from "@/components/LocaleProvider";
 import { SessionProvider } from "@/components/SessionProvider";
@@ -17,6 +17,7 @@ const pages = [
   ["/", "nav.analyze", ChartNoAxesCombined],
   ["/compare", "nav.compare", Columns2],
   ["/watch", "nav.watch", Bookmark],
+  ["/private", "private.nav", LockKeyhole],
 ] as const;
 
 export default function AppFrame({ children }: { children: ReactNode }) {

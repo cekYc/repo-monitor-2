@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     title: "Repo Monitor — GitHub analysis & tracking",
     description:
       "Language DNA, repo metrics and change tracking for any GitHub user, org or repository.",
-    url: "https://ceky-repo-monitor.vercel.app",
+    url: "https://repom.eraycicek.dev",
     siteName: "Repo Monitor",
     type: "website",
   },
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     description:
       "Language DNA, repo metrics and change tracking for any GitHub user, org or repository.",
   },
-  metadataBase: new URL("https://ceky-repo-monitor.vercel.app"),
+  metadataBase: new URL("https://repom.eraycicek.dev"),
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,

@@ -113,6 +113,12 @@ main.wrap {
 .mast nav a:hover {
   color: var(--accent-text);
 }
+@media (max-width: 1100px) and (min-width: 941px), (max-width: 449px) {
+  .mast nav a svg { display: none; }
+}
+@media (max-width: 360px) {
+  .mast nav a[href] { font-size: 11px; }
+}
 .mast nav a[aria-current]:after {
   content: "";
   position: absolute;

@@ -33,6 +33,7 @@ export interface UserContributionStats {
 }
 
 export interface RepoInfo {
+  id?: number; // Stable across renames. Older cached reports may lack this.
   name: string;
   description: string | null;
   html_url: string;
@@ -116,6 +117,7 @@ export async function fetchUserAnalysis(
   let page = 1;
   const perPage = 100;
   let allRepos: {
+    id: number;
     name: string;
     fork: boolean;
     description: string | null;
@@ -306,6 +308,7 @@ export async function fetchUserAnalysis(
           };
 
           return {
+            id: repo.id,
             name: repo.name,
             description: repo.description,
             html_url: repo.html_url,
@@ -348,6 +351,7 @@ export async function fetchUserAnalysis(
           };
 
           return {
+            id: repo.id,
             name: repo.name,
             description: repo.description,
             html_url: repo.html_url,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useCommitHistory } from "../useCommitHistory";
 import SegmentBar from "@/components/SegmentBar";
@@ -33,6 +33,7 @@ export default function RepoCard({
   selectionMode,
   selected,
   sample,
+  collectionButton,
   onToggleSelect,
 }: {
   repo: RepoInfo;
@@ -42,6 +43,7 @@ export default function RepoCard({
   selectionMode?: boolean;
   selected?: boolean;
   sample: boolean;
+  collectionButton?: ReactNode;
   onToggleSelect?: (name: string) => void;
 }) {
   const { t, locale } = useLocale();
@@ -75,11 +77,8 @@ export default function RepoCard({
               onChange={() => onToggleSelect?.(repoFullName)}
               aria-label={repoFullName}
             />
-          ) : repo.private ? (
-            <Lock size={16} aria-label={t("repo.private")} />
-          ) : (
-            <BookMarked size={16} />
-          )}
+          ) : collectionButton ?? (!repo.private && <BookMarked size={16} />)}
+          {repo.private && <Lock size={16} aria-label={t("repo.private")} />}
           <button
             className="truncate"
             aria-expanded={expanded}

@@ -35,6 +35,7 @@ export default function Report({ analysis, sample }: { analysis: UserAnalysis; s
   const [error, setError] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { user, repos } = analysis;
+  const workspace = (sample ? "sample" : analysis.analysisScope) + ":" + user.login.toLowerCase();
   const active = useMemo(() => repos.filter((r) => !excluded.has(r.name)), [repos, excluded]);
   const totals = useMemo(() => languageTotals(active), [active]);
   function toggle(name: string) {
@@ -144,6 +145,8 @@ export default function Report({ analysis, sample }: { analysis: UserAnalysis; s
       </div>
       <div hidden={view !== "overview" && view !== "activity"}>
         <RepoGrid
+          key={workspace}
+          workspace={workspace}
           repos={repos}
           languages={analysis.overallLanguages}
           owner={user.login}

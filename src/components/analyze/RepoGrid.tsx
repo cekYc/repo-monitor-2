@@ -4,6 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import EmptyState from "@/components/ui/EmptyState";
 import DailyActivityTab from "@/components/analyze/DailyActivityTab";
 import RepoCard from "@/components/analyze/RepoCard";
+import { CollectionBar, CollectionButton } from "./ProjectCollections";
+import { useCollections } from "./useCollections";
+import { repoKey } from "@/lib/collections";
 import {
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
@@ -100,6 +103,7 @@ function sortRepos(repos: RepoInfo[], key: SortKey, direction: SortDirection): R
 }
 
 export default function RepoGrid({
+  workspace,
   repos,
   languages,
   owner,
@@ -109,6 +113,7 @@ export default function RepoGrid({
   daily,
   isSample = false,
 }: {
+  workspace: string;
   repos: RepoInfo[];
   languages: { name: string; value: number }[];
   owner: string;
@@ -144,6 +149,7 @@ export default function RepoGrid({
   const [exporting, setExporting] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
   const library = useRef<HTMLElement>(null);
+  const collections = useCollections(workspace, repos, () => setPage(0));
 
   const fetchContributed = useCallback(
     async (targetOwner: string) => {
@@ -255,10 +261,10 @@ export default function RepoGrid({
   }, [daily, owner, fetchDaily]);
 
   const clearFilters = () => {
+    collections.choose("all");
     setQuery("");
     setLang("");
     setVisibility("all");
-    setPage(0);
   };
   const switchTab = (next: RepoTab) => {
     if (tab === next) return;
@@ -282,10 +288,11 @@ export default function RepoGrid({
     [activeRepos, languages, tab],
   );
 
+  const scopedRepos = tab === "owned" ? collections.filtered : activeRepos;
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return sortRepos(
-      activeRepos.filter(
+      scopedRepos.filter(
         (r) =>
           (visibility === "all" || r.private === (visibility === "private")) &&
           (!lang || r.languagePercentages.some((l) => l.name === lang)) &&
@@ -294,7 +301,7 @@ export default function RepoGrid({
       sort,
       sortDir,
     );
-  }, [activeRepos, visibility, lang, query, sort, sortDir]);
+  }, [scopedRepos, visibility, lang, query, sort, sortDir]);
 
   const filtering = Boolean(query.trim() || lang || visibility !== "all");
   const pages = Math.ceil(visible.length / PAGE_SIZE);
@@ -417,6 +424,7 @@ export default function RepoGrid({
           </button>
         </div>
       </header>
+      {tab === "owned" && <CollectionBar model={collections} repos={repos} />}
       {filters && (
         <div className="control-row">
           <select
@@ -498,17 +506,26 @@ export default function RepoGrid({
             {t("cache.refresh")}
           </button>
         </div>
+      ) : !rows.length && tab === "owned" && !filtering && collections.active ? (
+        <EmptyState
+          title={t("collections.empty")}
+          action={
+            <button className="btn btn-soft" onClick={() => collections.open({ folder: collections.active })}>
+              {t("collections.edit")}
+            </button>
+          }
+        />
       ) : !rows.length ? (
         <EmptyState
           title={
-            filtering
+            filtering || collections.unfiled
               ? t("repos.noMatch")
               : tab === "owned"
                 ? t("repos.notFound")
                 : t("repos.contributedEmpty")
           }
           action={
-            filtering && (
+            (filtering || collections.unfiled) && (
               <button className="btn btn-ghost" onClick={clearFilters}>
                 {t("action.clearFilters")}
               </button>
@@ -524,6 +541,13 @@ export default function RepoGrid({
               owner={owner}
               repo={repo}
               isExcluded={tab === "owned" && excluded.has(repo.name)}
+              collectionButton={tab === "owned" && collections.ready ? (
+                <CollectionButton
+                  repo={repo}
+                  groups={collections.byRepo.get(repoKey(repo)) ?? []}
+                  open={() => collections.open({ repo })}
+                />
+              ) : undefined}
               onToggleExclude={onToggleExclude}
               selectionMode={selectionMode}
               selected={selected.has(repo.fullName || repo.name)}

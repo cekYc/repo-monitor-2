@@ -61,6 +61,7 @@ GitHub profiles show a tiny language bar, but it doesn't tell you much. If you w
 - **Profile Overview** — Avatar, bio, follower count, total codebase size
 - **Overall Language Distribution** — Aggregated across all repos (Pie Chart + Bar Chart + Table)
 - **Per-Repo Breakdown** — Language bar, percentages, size, dates for each repository
+- **Project collections** — Open Overview → Repositories → New collection to group repositories in bulk. Use the folder beside a repo to add it to multiple collections. Collections filter only the table and stay in this browser's IndexedDB, separated by profile and by sample, public or owner view.
 - **Private Repo Badge** — 🔒 badge clearly marks private repositories in the list
 - **Expandable Detail View** — Click any repo card for a mini pie chart + full language table
 - **Commit History Timeline** — Stacked area chart showing language usage over time per repo

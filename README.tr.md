@@ -53,6 +53,7 @@ GitHub kullanıcılarının **kendi yazdığı** repolarını analiz eden, her p
 - **Kullanıcı Profil Kartı** — Avatar, bio, repo sayısı, takipçi, toplam kod boyutu
 - **Genel Dil Dağılımı** — Tüm repoların ortalaması (Pie Chart + Bar Chart + Tablo)
 - **Repo Bazlı Analiz** — Her repo için dil barı, yüzdelik, boyut, tarih bilgileri
+- **Proje koleksiyonları** — Genel bakış → Repolar → Yeni koleksiyon ile birden çok repoyu seç. Satırdaki klasör simgesiyle aynı repoyu farklı koleksiyonlara ekleyebilirsin. Koleksiyonlar yalnızca tabloyu filtreler. Bu tarayıcıda IndexedDB içinde profil bazında saklanır. Örnek veri, herkese açık analiz ve hesap sahibinin görünümü ayrıdır.
 - **Private Repo Rozeti** — 🔒 rozeti private repoları listede açıkça işaretler
 - **Genişletilebilir Detay** — Repo kartına tıklayınca mini pie chart + tam dil listesi
 - **Commit Geçmişi Zaman Çizelgesi** — Repo bazlı dil kullanımı stacked area chart

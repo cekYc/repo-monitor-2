@@ -19,13 +19,14 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const { token, source } = await resolveToken(request);
+  const { token, session, source } = await resolveToken(request);
 
   // A browser-supplied token can reach private repositories, and the server
   // cache is shared across visitors — so only anonymous and session-scoped
   // reads are cached.
   const cacheable = source === "none" || source === "session";
-  const cacheKey = repoDeepCacheKey(owner, repo) + (source === "session" ? "-auth" : "");
+  const scope = source === "session" ? "session:" + session!.login.toLowerCase() : "public";
+  const cacheKey = scope + ":" + repoDeepCacheKey(owner, repo);
 
   if (cacheable && !forceRefresh) {
     const cached = serverCache.get(cacheKey);

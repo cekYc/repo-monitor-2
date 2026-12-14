@@ -4,8 +4,8 @@ import { createSessionToken, cookieOptions, SESSION_COOKIE, SESSION_TTL } from "
 
 export async function GET(request: NextRequest) {
   const origin = requestOrigin(request);
-  const base = appOrigin(origin);
   const [state, verifier, next] = (request.cookies.get("oauth_state")?.value ?? "").split(".");
+  const base = appOrigin(origin, next === "private");
   const config = loginConfig(base, next === "private");
   const params = request.nextUrl.searchParams;
   const code = params.get("code");
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   };
   if (!config || !code || params.has("error") || base !== origin ||
       !state || state !== params.get("state") || !verifier || !/^[a-zA-Z0-9_-]{64}$/.test(verifier)) {
-    return redirect("/?auth_error=invalid");
+    return redirect(next === "private" ? "/private?auth_error=invalid" : "/?auth_error=invalid");
   }
   try {
     const exchange = await fetch("https://github.com/login/oauth/access_token", {
@@ -49,6 +49,6 @@ export async function GET(request: NextRequest) {
     response.cookies.set(SESSION_COOKIE, session, { ...cookieOptions, maxAge });
     return response;
   } catch {
-    return redirect("/?auth_error=failed");
+    return redirect(next === "private" ? "/private?auth_error=failed" : "/?auth_error=failed");
   }
 }

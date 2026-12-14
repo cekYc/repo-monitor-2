@@ -10,6 +10,10 @@
 .pm-seal { color:var(--success); font-weight:650; font-size:13px }
 .pm-welcome { text-align:center; padding:clamp(30px,5vw,66px) 20px; background:radial-gradient(ellipse at top,var(--accent-soft),transparent 68%),var(--surface) }
 .pm-welcome p { max-width:55ch; margin:14px auto 22px; font-size:15px }
+.pm-welcome .pm-actions { flex-wrap:wrap; justify-content:center }
+.pm-help { max-width:56ch; margin:24px auto 0; font-size:14px }
+.pm-help summary { color:var(--accent-text); cursor:pointer; font-weight:600 }
+.pm-help p { margin-bottom:8px; font-size:14px }
 .pm-icon { width:66px; height:66px; display:grid; place-items:center; border:1px solid var(--accent-line); background:var(--surface); color:var(--accent-text); border-radius:22px; margin:0 auto 20px; transform:rotate(-5deg) }
 .pm .pm-note { font-size:12px; color:var(--faint); justify-content:center; text-align:center }
 .pm-toolbar .field { width:min(300px,100%) }

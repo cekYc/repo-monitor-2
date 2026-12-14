@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { SignJWT } from "jose";
-import { acceptedGrant } from "../src/lib/app-config";
+import { acceptedGrant, appOrigin } from "../src/lib/app-config";
 import { createSessionToken, verifySessionToken } from "../src/lib/auth";
 import { privateReport } from "../src/lib/private-metadata";
 import { publicOctokit } from "../src/lib/public-octokit";
@@ -126,6 +126,25 @@ test("small sequential batches, permission recheck, token isolation and low-quot
     {headers:{"x-ratelimit-remaining":"9"}}))).rejects.toMatchObject({status:429});
 });
 
+test("legacy hosts move private sessions to the registered domain before creating any OAuth state", async ({request}) => {
+  const site = "https://repom.eraycicek.dev";
+  for (const host of ["ceky-repo-monitor.vercel.app", "repo-monitor-2.vercel.app"]) {
+    expect(appOrigin("https://" + host)).toBe("https://" + host);
+    const options = { headers: { host }, maxRedirects: 0 };
+    const page = await request.get("/private?installation_id=42&setup_action=install", options);
+    expect(page.status()).toBe(307);
+    expect(page.headers().location).toBe(site + "/private");
+    const start = await request.get("/api/auth/signin?next=private", options);
+    expect(start.status()).toBe(307);
+    expect(start.headers().location).toBe(site + "/api/auth/signin?next=private");
+    expect(start.headers()["set-cookie"]).toBeUndefined();
+  }
+  const canonical = await request.get("/api/auth/signin?next=private", {
+    headers: { host: "repom.eraycicek.dev" }, maxRedirects: 0,
+  });
+  expect(new URL(canonical.headers().location).searchParams.get("redirect_uri")).toBe(site + "/api/auth/callback");
+});
+
 test("no scope request, PKCE, state check and anonymous denial despite legacy token sources", async ({request}) => {
   const start=await request.get("/api/auth/signin?next=private",{maxRedirects:0});
   const target=new URL(start.headers().location);
@@ -134,11 +153,48 @@ test("no scope request, PKCE, state check and anonymous denial despite legacy to
   expect(target.searchParams.get("code_challenge_method")).toBe("S256");
   expect(target.searchParams.get("code_challenge")).toHaveLength(43);
   const response=await request.get("/api/auth/callback?state=wrong&code=invalid",{maxRedirects:0});
-  expect(response.headers().location).toContain("auth_error=invalid");
+  expect(response.headers().location).toContain("/private?auth_error=invalid");
   const invalid=await request.get("/api/private?token=ghp_fake",{headers:{"X-GitHub-Token":"ghp_example"}});
   expect(invalid.status()).toBe(401);
   expect(invalid.headers()["cache-control"]).toContain("no-store");
   expect(await invalid.json()).toEqual({code:"signin"});
+});
+
+test("an incomplete GitHub installation can be retried even if the picker returns 404", async ({page, context}) => {
+  const install = "https://github.com/apps/repo-monitor-test/installations/new";
+  let installed = false;
+  const calls: string[] = [];
+  await context.route(install, route => route.fulfill({ status: 404, body: "Not found" }));
+  await page.route("**/api/private**", route => {
+    calls.push(route.request().url());
+    return route.fulfill({ json: { login: "ada", connected: installed, install, total: installed ? 1 : 0,
+      repos: installed ? [{id:1,fullName:"ada/signal",languages:[],topics:[]}] : [] } });
+  });
+  await page.route("**/api/rate-limit",route=>route.fulfill({json:{used:3,limit:60,remaining:57,reset:1}}));
+  await page.setViewportSize({width:320,height:800});
+  await page.goto("/private?installation_id=42&setup_action=install");
+  await expect(page.locator(".pm-welcome")).toContainText("kurulum bekleniyor");
+  const [picker] = await Promise.all([
+    page.waitForEvent("popup"), page.getByRole("link", {name:"GitHub’da repo seç"}).click(),
+  ]);
+  await expect(picker.locator("body")).toContainText("Not found");
+  await picker.close();
+  await page.locator(".pm-help summary").click();
+  await expect(page.locator(".pm-help a")).toHaveAttribute("href", "https://github.com/settings/installations");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  installed = true;
+  await page.getByRole("button", {name:"Kurulumu kontrol et"}).click();
+  await expect(page.locator(".pm-row")).toContainText("ada/signal");
+  expect(calls.every(url => url.endsWith("/api/private"))).toBe(true);
+});
+
+test("a completed installation without private repos opens access settings instead of reinstalling", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("repo-monitor-locale","en"));
+  await page.route("**/api/private", route => route.fulfill({json:{login:"ada",connected:true,total:0,repos:[]}}));
+  await page.route("**/api/rate-limit",route=>route.fulfill({json:{used:3,limit:60,remaining:57,reset:1}}));
+  await page.goto("/private");
+  await expect(page.locator(".pm-welcome")).toContainText("No private repositories selected");
+  await expect(page.getByRole("link",{name:"Manage access"})).toHaveAttribute("href","https://github.com/settings/installations");
 });
 
 test("private view shows code and disk separately, keeps names local to the screen and clears denied data",async ({page}, info)=>{

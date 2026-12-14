@@ -9,6 +9,7 @@ import { formatBytes, getLanguageColor } from "@/lib/utils";
 
 type Report = PrivateReport & { login: string; install: string };
 type Failure = "signin" | "denied" | "unavailable" | "limit" | "failed";
+const installations = "https://github.com/settings/installations";
 
 function LanguageBar({ items }: { items: Language[] }) {
   const total = sumLanguages(items);
@@ -102,7 +103,7 @@ function Summary({ repos }: { repos: PrivateRepo[] }) {
   );
 }
 
-export default function PrivateWorkspace() {
+export default function PrivateWorkspace({ authFailed }: { authFailed: boolean }) {
   const { t } = useLocale();
   const [report,setReport] = useState<Report | null>(null);
   const [error,setError] = useState<Failure | null>(null);
@@ -172,9 +173,9 @@ export default function PrivateWorkspace() {
           <h1>{t("private.title")}</h1>
           <p>{t("private.permission")}</p>
         </div>
-        {report && <div className="pm-actions">
-          {report.connected && <a className="btn btn-soft" href="https://github.com/settings/installations" target="_blank"
-            rel="noreferrer">{t("private.manage")}<ArrowUpRight size={15} /></a>}
+        {report && report.total > 0 && <div className="pm-actions">
+          <a className="btn btn-soft" href={installations} target="_blank"
+            rel="noreferrer">{t("private.manage")}<ArrowUpRight size={15} /></a>
           <button className="btn btn-ghost" aria-label={t("private.recheck")} title={t("private.recheck")}
             disabled={busy} onClick={() => load()}><RefreshCw size={16} /></button>
         </div>}
@@ -183,15 +184,36 @@ export default function PrivateWorkspace() {
       {!busy && (!report || !report.total) && (
         <section className="pm-welcome card">
           <div className="pm-icon"><LockKeyhole size={30}/></div>
-          {error && error !== "signin" ? <>
+          {report ? <>
+            <h2>{t(report.connected ? "private.zero" : "private.pending")}</h2>
+            <p>{t(report.connected ? "private.addRepos" : "private.installHelp")}</p>
+            <div className="pm-actions">
+              <a className="btn btn-primary" href={report.connected ? installations : report.install}
+                target="_blank" rel="noopener noreferrer">
+                {t(report.connected ? "private.manage" : "private.select")}<ArrowUpRight size={16} />
+              </a>
+              <button className="btn btn-soft" onClick={() => load()}>
+                <RefreshCw size={15} />{t("private.checkInstall")}
+              </button>
+            </div>
+            {!report.connected && <details className="pm-help">
+              <summary>{t("private.installProblem")}</summary>
+              <p>{t("private.installRetry")}</p>
+              <a className="btn btn-ghost btn-sm" href={installations} target="_blank" rel="noopener noreferrer">
+                {t("private.installedApps")}<ArrowUpRight size={15} />
+              </a>
+            </details>}
+          </> : error && error !== "signin" ? <>
             <p role="alert">{t(`private.${error}`)}</p>
             <button className="btn btn-soft" onClick={() => load()}>{t("action.retry")}</button>
+            {error === "denied" && <a className="btn btn-soft" href={installations} target="_blank"
+              rel="noopener noreferrer">{t("private.manage")}<ArrowUpRight size={15} /></a>}
             <Link href="/" className="btn btn-ghost">{t("private.public")}</Link>
           </> : <>
-            <h2>{t(report?.connected ? "private.zero" : "private.notInstalled")}</h2>
-            <p>{t("private.intro")}</p>
-            <a className="btn btn-primary" href={report?.install ?? "/api/auth/signin?next=private"} rel="noreferrer">
-              {t(report ? "private.select" : "private.signin")}<ArrowUpRight size={16} />
+            <h2>{t("private.notInstalled")}</h2>
+            {authFailed ? <p role="alert">{t("private.authFailed")}</p> : <p>{t("private.intro")}</p>}
+            <a className="btn btn-primary" href="/api/auth/signin?next=private" rel="noreferrer">
+              {t("private.signin")}<ArrowUpRight size={16} />
             </a>
           </>}
         </section>

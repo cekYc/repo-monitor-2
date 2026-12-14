@@ -7,8 +7,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   const origin = requestOrigin(request);
-  const base = appOrigin(origin);
   const target = request.nextUrl.searchParams.get("next") === "private" ? "private" : "home";
+  const base = appOrigin(origin, target === "private");
   const config = loginConfig(base, target === "private");
   if (!config) {
     const legacy = process.env.NEXTAUTH_URL;

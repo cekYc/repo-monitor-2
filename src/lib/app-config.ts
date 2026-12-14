@@ -1,5 +1,5 @@
-const sites = new Set([
-  "https://repom.eraycicek.dev",
+const metadataSite = "https://repom.eraycicek.dev";
+const aliases = new Set([
   "https://ceky-repo-monitor.vercel.app",
   "https://repo-monitor-2.vercel.app",
 ]);
@@ -10,14 +10,20 @@ export function requestOrigin(request: Request) {
   const host = request.headers.get("host");
   const configured = process.env.NEXTAUTH_URL;
   if (configured && new URL(configured).host === host) return new URL(configured).origin;
-  if (host && sites.has("https://" + host)) return "https://" + host;
+  if (host && ("https://" + host === metadataSite || aliases.has("https://" + host))) return "https://" + host;
   return new URL(request.url).origin;
 }
 
-export function appOrigin(origin: string) {
-  if (sites.has(origin)) return origin;
+// The GitHub App has one production callback and setup URL. Both the PKCE
+// cookie and the resulting session must be issued on that same host.
+export function privateRedirect(origin: string) {
+  return aliases.has(origin) ? metadataSite : null;
+}
+
+export function appOrigin(origin: string, privateArea = false) {
+  if (aliases.has(origin)) return privateArea ? metadataSite : origin;
   if (process.env.NEXTAUTH_URL && new URL(process.env.NEXTAUTH_URL).origin === origin) return origin;
-  return "https://repom.eraycicek.dev";
+  return metadataSite;
 }
 
 export function appConfig() {

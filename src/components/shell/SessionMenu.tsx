@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import GitHubAvatar from "@/components/GitHubAvatar";
 import { ChevronDown } from "lucide-react";
 import PwaInstallButton from "@/components/shell/PwaInstallButton";
@@ -22,6 +23,7 @@ import {
  *  sign in, sign out, the rate-limit badge, the PWA install
  *  prompt — is one trigger and one popover here. */
 export default function SessionMenu() {
+  const path = usePathname();
   const { t } = useLocale();
   const { user, loading, signOut } = useSession();
   const [open, setOpen] = useState(false);
@@ -147,7 +149,7 @@ export default function SessionMenu() {
                   <div className="t-small font-medium text-fg">{t("auth.anonymous")}</div>
                   <div className="t-caption text-faint">{t("auth.anonymousHint")}</div>
                 </div>
-                <a href="/api/auth/signin" className="btn btn-primary btn-sm">
+                <a href={path === "/private" ? "/api/auth/signin?next=private" : "/api/auth/signin"} className="btn btn-primary btn-sm">
                   {t("auth.signIn")}
                 </a>
               </>

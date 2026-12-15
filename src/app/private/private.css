@@ -3,6 +3,7 @@
 .pm header,.pm-toolbar,.pm-actions,.pm-seal,.pm-note,.pm-tags,.pm-row strong { display:flex; align-items:center; gap:9px }
 .pm header,.pm-toolbar { justify-content:space-between; flex-wrap:wrap }
 .pm header { padding:12px 0 2px }
+.pm header .pm-actions { flex-wrap:wrap; max-width:100% }
 .pm h1 { font-size:clamp(27px,3.5vw,38px); margin:5px 0 }
 .pm h2 { font-size:24px; line-height:1.2 }
 .pm p,.pm dt,.pm-toolbar label,.pm-row small { color:var(--muted); line-height:1.6 }
@@ -54,6 +55,9 @@
   .pm header,.pm-toolbar { gap:14px }
 }
 @media(max-width:520px) {
+  .pm header .pm-actions { width:100% }
+  .pm header .pm-actions a { flex-grow:1 }
+  .pm header .pm-actions a:first-child { flex-basis:100% }
   .pm-toolbar .field { width:100% }
   .pm-distribution li { gap:6px; font-size:12px }
   .pm-note svg { display:none }

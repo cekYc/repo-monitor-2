@@ -3,6 +3,7 @@ export type Language = { name: string; bytes: number };
 export interface PrivateRepo {
   id: number;
   fullName: string;
+  description?: string | null;
   diskBytes: number | null;
   languages: Language[] | null;
   primary: string | null;
@@ -20,6 +21,7 @@ export interface PrivateRepo {
 }
 
 export interface PrivateReport {
+  inventory?: string;
   repos: PrivateRepo[];
   connected: boolean;
   total: number;

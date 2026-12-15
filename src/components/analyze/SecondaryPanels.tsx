@@ -35,8 +35,10 @@ export default function SecondaryPanels({
   view,
   sample,
   included,
+  insightRepos,
 }: {
   analysis: UserAnalysis;
+  insightRepos: UserAnalysis["repos"];
   included: UserAnalysis["repos"];
   view: View;
   sample: boolean;
@@ -61,10 +63,10 @@ export default function SecondaryPanels({
         <DeveloperPersona username={login} />
       </Pane>
       <Pane active={view === "insights"}>
-        {repos.length !== included.length && (
+        {insightRepos.length !== included.length && (
           <div className="panel-heading flex-wrap">
             <p className="t-small text-muted">
-              {repos.length - included.length}{" "}
+              {insightRepos.length - included.length}{" "}
               {tr ? "repo özetin dışında." : "repositories excluded from the overview."}
             </p>
             {included.length > 0 && (
@@ -80,8 +82,8 @@ export default function SecondaryPanels({
             )}
           </div>
         )}
-        <InsightsPanel repos={includeAll ? repos : included} sample={sample} />
-        {analysis.analysisScope === "owner" && <ProfileVisibility analysis={analysis} />}
+        <InsightsPanel repos={includeAll ? insightRepos : included} sample={sample} />
+        {analysis.analysisScope === "owner" && <ProfileVisibility analysis={{...analysis, repos: insightRepos}} />}
       </Pane>
       <Pane active={view === "tools"}>
         <Tools analysis={analysis} />

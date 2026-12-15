@@ -30,17 +30,19 @@ export default function InsightsPanel({ repos, sample }: { repos: RepoInfo[]; sa
   const [metric, setMetric] = useState<"monthly" | "bytes" | "stars">("monthly");
   const insights = useMemo(() => {
     if (repos.length === 0) return null;
-    const bySize = [...repos].sort((a, b) => b.totalBytes - a.totalBytes);
+    const bySize = repos.filter(r => r.privateMetadata?.languages !== null)
+      .sort((a, b) => b.totalBytes - a.totalBytes);
     const byDate = [...repos].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
     );
     const dominant: Record<string, number> = {};
     for (const r of repos) {
-      const top = r.languagePercentages[0]?.name;
+      const top = r.languagePercentages[0]?.name ?? r.privateMetadata?.primary;
       if (top) dominant[top] = (dominant[top] ?? 0) + 1;
     }
     return {
       languages: Object.entries(dominant).sort((a, b) => b[1] - a[1]),
+      measured: bySize,
       biggest: bySize[0],
       smallest: bySize[bySize.length - 1],
       mostStarred: [...repos].sort((a, b) => b.stargazers_count - a.stargazers_count)[0],
@@ -57,15 +59,11 @@ export default function InsightsPanel({ repos, sample }: { repos: RepoInfo[]; sa
   const count = (r: RepoInfo) => r.advancedMetrics?.commitsLastMonth ?? 0;
   const value = (r: RepoInfo) =>
     metric === "bytes" ? r.totalBytes : metric === "stars" ? r.stargazers_count : count(r);
-  const ranked = [...repos].sort((a, b) => value(b) - value(a)).slice(0, 5);
+  const measured = insights.measured;
+  const hasCommits = repos.some(r => r.advancedMetrics);
+  const ranked = (metric === "bytes" ? measured : repos).filter(r => metric !== "monthly" || r.advancedMetrics)
+    .sort((a, b) => value(b) - value(a)).slice(0, 5);
   const records: [LucideIcon, string, RepoInfo, string][] = [
-    [HardDrive, t("insights.biggestRepo"), insights.biggest, formatBytes(insights.biggest.totalBytes)],
-    [
-      Minimize2,
-      t("insights.smallestRepo"),
-      insights.smallest,
-      formatBytes(insights.smallest.totalBytes),
-    ],
     [
       Star,
       t("insights.mostStarred"),
@@ -82,33 +80,39 @@ export default function InsightsPanel({ repos, sample }: { repos: RepoInfo[]; sa
     [CalendarPlus, t("insights.newestRepo"), insights.newest, fmt.date(insights.newest.created_at)],
     [CalendarDays, t("insights.oldestRepo"), insights.oldest, fmt.date(insights.oldest.created_at)],
   ];
+  if (measured.length) {
+    records.unshift(
+      [HardDrive, t("insights.biggestRepo"), insights.biggest, formatBytes(insights.biggest.totalBytes)],
+      [Minimize2, t("insights.smallestRepo"), insights.smallest, formatBytes(insights.smallest.totalBytes)],
+    );
+  }
   const link = (r: RepoInfo) =>
-    sample ? undefined : "/repo/" + (r.fullName || r.html_url.split("/").slice(-2).join("/"));
+    sample ? undefined : r.private ? r.html_url : "/repo/" + (r.fullName || r.html_url.split("/").slice(-2).join("/"));
   return (
     <>
       <div className="duo">
         <section className="card pad flow-panel">
           <Figures
             items={[
-              [Activity, tr ? "Aktif repo" : "Active repos", repos.filter(count).length, "#926be9"],
+              [Activity, tr ? "Aktif repo" : "Active repos", hasCommits ? repos.filter(count).length : "—", "#926be9"],
               [
                 GitCommitHorizontal,
                 "Commit",
-                fmt.num(repos.reduce((a, r) => a + count(r), 0)),
+                hasCommits ? fmt.num(repos.reduce((a, r) => a + count(r), 0)) : "—",
                 "var(--line)",
               ],
               [
                 HardDrive,
                 tr ? "Ort. boyut" : "Avg. size",
-                formatBytes(repos.reduce((a, r) => a + r.totalBytes, 0) / repos.length),
+                measured.length ? formatBytes(Math.round(measured.reduce((a, r) => a + r.totalBytes, 0) / measured.length)) : "—",
                 "#dda128",
               ],
               [
                 Languages,
                 tr ? "Ort. dil" : "Avg. langs",
-                (
-                  repos.reduce((a, r) => a + r.languagePercentages.length, 0) / repos.length
-                ).toLocaleString(fmt.tag, { maximumFractionDigits: 1 }),
+                measured.length ? (
+                  measured.reduce((a, r) => a + r.languagePercentages.length, 0) / measured.length
+                ).toLocaleString(fmt.tag, { maximumFractionDigits: 1 }) : "—",
                 "var(--success)",
               ],
             ]}
@@ -128,7 +132,7 @@ export default function InsightsPanel({ repos, sample }: { repos: RepoInfo[]; sa
           </div>
           <div className="ranking wide-bars">
             {ranked.map((r) => (
-              <a key={r.name} href={link(r)}>
+              <a key={r.name} href={link(r)} rel="noreferrer">
                 <span className="truncate">{r.name}</span>
                 <Bar value={value(r)} max={value(ranked[0])} />
                 <b>{metric === "bytes" ? formatBytes(value(r)) : fmt.num(value(r))}</b>
@@ -166,7 +170,7 @@ export default function InsightsPanel({ repos, sample }: { repos: RepoInfo[]; sa
         <h3 className="studio-title mb-4">{tr ? "Repolardan öne çıkanlar" : "Project highlights"}</h3>
         <div className="records">
           {records.map(([Icon, label, r, detail]) => (
-            <a key={label} href={link(r)}>
+            <a key={label} href={link(r)} rel="noreferrer">
               <span>
                 <Icon size={15} />
                 {label}

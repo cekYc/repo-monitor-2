@@ -135,7 +135,7 @@ export default function AnalyzeScreen() {
             } else if (event === "complete") {
               received = true;
               const data = payload as UserAnalysis;
-              writeAnalysis(username, data);
+              if (!isOwnProfile) writeAnalysis(username, data);
               setAnalysis(data);
               setSource("live");
               setAnalyzedAt(Date.now());
@@ -212,6 +212,9 @@ export default function AnalyzeScreen() {
     );
   }
 
+  const owner = refreshing && analysis.analysisScope === "owner" && !session.loading &&
+    session.user?.hasMetadata && session.user.login.toLowerCase() === userParam.toLowerCase()
+    ? userParam.toLowerCase() : undefined;
   return (
     <>
       {searchParams.has("auth_error") && (
@@ -245,7 +248,8 @@ export default function AnalyzeScreen() {
         </div>
       )}
       {loading && <ProgressBar progress={progress} label={t("progress.analyzing")} />}
-      <Report key={analysis?.user.login ?? "preview"} analysis={analysis ?? sample} sample={!analysis}
+      <Report key={owner ? "owner:" + owner : analysis?.user.login ?? "preview"}
+        owner={owner} analysis={analysis ?? sample} sample={!analysis}
         analyzedAt={analyzedAt} />
     </>
   );

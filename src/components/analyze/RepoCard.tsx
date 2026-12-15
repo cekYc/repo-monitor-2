@@ -50,6 +50,9 @@ export default function RepoCard({
   const fmt = useFormat();
   const [expanded, setExpanded] = useState(false);
   const metrics = repo.advancedMetrics;
+  const meta = repo.privateMetadata;
+  const disk = meta?.diskBytes === null ? "—" : formatBytes(repo.size * 1024);
+  const code = meta?.languages === null ? "—" : formatBytes(repo.totalBytes);
   const hasLanguages = repo.languagePercentages.length > 0;
   const activityDate = getRepoActivityDate(repo);
 
@@ -73,6 +76,7 @@ export default function RepoCard({
           {selectionMode ? (
             <input
               type="checkbox"
+              disabled={repo.private}
               checked={selected}
               onChange={() => onToggleSelect?.(repoFullName)}
               aria-label={repoFullName}
@@ -95,7 +99,7 @@ export default function RepoCard({
               <span className="truncate">{primary.name}</span>
             </>
           ) : (
-            "—"
+            meta?.primary ?? "—"
           )}
         </span>
         <span className="row-number">
@@ -106,10 +110,11 @@ export default function RepoCard({
           <Star size={14} />
           {fmt.num(repo.stargazers_count)}
         </span>
-        <span title={repo.isContributed ? t("repo.contributionShare") : t("repo.totalSize")}>
+        <span className="row-size" title={repo.isContributed ? t("repo.contributionShare") : t("private.explain")}>
           {repo.isContributed && share
             ? "≈" + formatBytes(share.contributedBytes)
-            : formatBytes(repo.totalBytes)}
+            : code}
+          {!repo.isContributed && <small>{t("owner.disk")} {disk}</small>}
         </span>
         <span className="score">
           {score === undefined ? (
@@ -161,13 +166,31 @@ export default function RepoCard({
                   <GitFork size={14} />
                   {fmt.num(repo.forks_count)} {t("metric.forks")}
                 </span>
-                <span>{formatBytes(repo.size * 1024)} · GitHub</span>
+                <span>{t("private.code")} <b>{code}</b></span>
+                <span>{t("private.disk")} <b>{disk}</b></span>
+                {repo.fork && <span>{t("private.fork")}</span>}
+                {repo.archived && <span>{t("private.archived")}</span>}
                 {metrics && (
                   <span>
                     {fmt.num(metrics.commitsLastMonth)} commit · {t("metric.lastMonth")}
                   </span>
                 )}
               </div>
+              {meta && <>
+                <dl className="repo-metadata">
+                  {([
+                    [t("private.open"), meta.openItems === null ? "—" : fmt.num(meta.openItems)],
+                    [t("private.branch"), meta.branch],
+                    [t("private.license"), meta.license],
+                    [t("private.created"), meta.created && fmt.date(meta.created)],
+                    [t("private.updated"), meta.updated && fmt.date(meta.updated)],
+                    [t("private.lastPush"), meta.pushed && fmt.date(meta.pushed)],
+                  ] as const).map(([label, value]) => (
+                    <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>
+                  ))}
+                </dl>
+                {meta.topics.length > 0 && <p>{meta.topics.map(topic => "#" + topic).join(" · ")}</p>}
+              </>}
               {share && (
                 <div>
                   <b>{contributionLabel}</b>
@@ -185,7 +208,7 @@ export default function RepoCard({
             </div>
             <div className="min-w-0">
               {!hasLanguages ? (
-                t("repo.noLangs")
+                t(meta?.languages === null ? "private.missing" : "repo.noLangs")
               ) : (
                 <>
                   <SegmentBar segments={repo.languagePercentages} height={10} />
@@ -196,7 +219,8 @@ export default function RepoCard({
                         <span className="truncate" title={l.name}>
                           {l.name}
                         </span>
-                        <b className="ml-auto">{l.value}%</b>
+                        <small className="ml-auto whitespace-nowrap">{formatBytes(l.bytes)}</small>
+                        <b>{l.value}%</b>
                       </span>
                     ))}
                   </div>
@@ -206,18 +230,18 @@ export default function RepoCard({
           </div>
           {(!sample || repo.isContributed) && (
             <div className="flex gap-2 flex-wrap mt-5">
-              <Link className="btn btn-primary btn-sm" href={`/repo/${fullName}`}>
+              {!repo.private && <><Link className="btn btn-primary btn-sm" href={`/repo/${fullName}`}>
                 {t("repo.deepDive")}
                 <ArrowUpRight size={14} />
               </Link>
               {history.trigger}
-              <WatchButton type="repo" label={fullName} size="sm" />
+              <WatchButton type="repo" label={fullName} size="sm" /></>}
               <a className="btn btn-ghost btn-sm" href={repo.html_url} target="_blank" rel="noreferrer">
                 GitHub <ArrowUpRight size={14} />
               </a>
             </div>
           )}
-          {history.content}
+          {!repo.private && history.content}
           {sample && !repo.isContributed && (
             <p className="mt-3 text-faint">
               {tr

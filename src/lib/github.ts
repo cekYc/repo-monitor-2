@@ -1,4 +1,5 @@
 import { publicOctokit } from "./public-octokit";
+import { serverCache } from "./cache";
 import { getLanguageFromPath } from "./utils";
 import { getRepoActivityTimestamp } from "./repo-activity";
 
@@ -36,6 +37,8 @@ export interface UserContributionStats {
 
 export interface RepoInfo {
   id?: number; // Stable across renames. Older cached reports may lack this.
+  fork?: boolean;
+  privateMetadata?: import("./private-report").PrivateRepo;
   defaultBranch?: string;
   archived?: boolean;
   lastCommitAt?: string | null;
@@ -90,7 +93,8 @@ export async function fetchUserAnalysis(
   username: string,
   token?: string,
   onProgress?: (current: number, total: number, repoName: string) => void,
-  customExtensions?: { ext: string; lang: string; color: string }[]
+  customExtensions?: { ext: string; lang: string; color: string }[],
+  ownerId?: number,
 ): Promise<UserAnalysis> {
   const octokit = publicOctokit(token);
 
@@ -139,7 +143,7 @@ export async function fetchUserAnalysis(
   }[] = [];
 
   if (isOwnProfile && token) {
-    // Kendi profili → private repolar dahil listForAuthenticatedUser
+    // The general GitHub client only handles public repositories.
     while (true) {
       const { data: repos } = await octokit.repos.listForAuthenticatedUser({
         per_page: perPage,
@@ -167,9 +171,15 @@ export async function fetchUserAnalysis(
     }
   }
 
-  // Fork olmayanları filtrele
-  const ownRepos = allRepos.filter((r) => !r.fork && r.private === false);
+  const includeForks = ownerId !== undefined && userData.id === ownerId;
+  const ownRepos = allRepos.filter((r) => (!r.fork || includeForks) && r.private === false);
 
+  // The listing is always fresh. Reuse unchanged public measurements in
+  // personal reports without caching a private inventory or custom mappings.
+  const measurementKey = (repo: (typeof ownRepos)[number]) =>
+    ["owner-public", ownerId, repo.id, repo.name, repo.updated_at, repo.pushed_at, repo.default_branch,
+      repo.size, repo.stargazers_count, repo.forks_count].join(":");
+  const cachePublic = includeForks && !customExtensions?.length;
   const BATCH_SIZE = 10;
   const repoInfos: RepoInfo[] = [];
 
@@ -179,6 +189,10 @@ export async function fetchUserAnalysis(
       batch.map(async (repo, batchIdx) => {
         if (onProgress) {
           onProgress(i + batchIdx + 1, ownRepos.length, repo.name);
+        }
+        if (cachePublic) {
+          const hit = serverCache.get<RepoInfo>(measurementKey(repo));
+          if (hit.status === "fresh" && hit.data) return structuredClone(hit.data);
         }
         const { data: languages } = await octokit.repos.listLanguages({
           owner: username,
@@ -315,8 +329,9 @@ export async function fetchUserAnalysis(
             lastMaintenance,
           };
 
-          return {
+          const measured: RepoInfo = {
             id: repo.id,
+            fork: repo.fork,
             defaultBranch: repo.default_branch,
             archived: repo.archived,
             lastCommitAt: head?.committer?.date ?? head?.author?.date ?? null,
@@ -335,7 +350,9 @@ export async function fetchUserAnalysis(
             private: repo.private ?? false,
             advancedMetrics,
             userContribution,
-          } satisfies RepoInfo;
+          };
+          if (cachePublic) serverCache.set(measurementKey(repo), structuredClone(measured), 300000, 300000);
+          return measured;
         } catch {
           // Fallback if commits fetch fails
           const createdAt = repo.created_at ? new Date(repo.created_at).getTime() : Date.now();
@@ -363,6 +380,7 @@ export async function fetchUserAnalysis(
 
           return {
             id: repo.id,
+            fork: repo.fork,
             defaultBranch: repo.default_branch,
             archived: repo.archived,
             lastCommitAt: null,
@@ -462,7 +480,7 @@ export async function fetchUserAnalysis(
     overallLanguages,
     totalBytes,
     totalRepos: repoInfos.length,
-    analysisScope: isOwnProfile ? "owner" : "public",
+    analysisScope: isOwnProfile || includeForks ? "owner" : "public",
   };
 }
 

@@ -50,6 +50,9 @@ export default function ProfileVisibility({ analysis }: ProfileVisibilityProps) 
   );
 
   if (analysis.analysisScope !== "owner") return null;
+  if (analysis.repos.some(r => r.privateMetadata?.languages === null)) {
+    return <p className="note">{t("private.missing")}</p>;
+  }
 
   const percent = (value: number) =>
     locale === "tr" ? `%${numberFormat.format(value)}` : `${numberFormat.format(value)}%`;
@@ -158,10 +161,10 @@ export default function ProfileVisibility({ analysis }: ProfileVisibilityProps) 
                 >
                   <div className="truncate text-xs font-medium text-fg">{repo.name}</div>
                   <div className="flex items-center shrink-0 gap-2 text-[10px] text-faint">
-                    <span>{formatBytes(repo.totalBytes)}</span>
-                    <span className="tnum">
-                      {t("timeline.projectScore")} {Math.round(repo.advancedMetrics?.projectScore ?? 0)}
-                    </span>
+                    <span>{repo.privateMetadata?.languages === null ? "—" : formatBytes(repo.totalBytes)}</span>
+                    {repo.advancedMetrics && <span className="tnum">
+                      {t("timeline.projectScore")} {Math.round(repo.advancedMetrics.projectScore)}
+                    </span>}
                   </div>
                 </a>
               ))}

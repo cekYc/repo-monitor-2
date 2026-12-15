@@ -12,10 +12,19 @@ export async function GET(request: Request) {
   if (!config) return respond({ code: "unavailable" }, 503);
   const session = await getSession();
   if (!session?.appToken) return respond({ code: "signin" }, 401);
-  const offset = Number(new URL(request.url).searchParams.get("offset") ?? 0);
+  const params = new URL(request.url).searchParams;
+  const profile = params.get("profile");
+  if (profile !== null && profile.toLowerCase() !== session.login.toLowerCase()) {
+    return respond({ code: "denied" }, 403);
+  }
+  const offset = Number(params.get("offset") ?? 0);
   if (!Number.isSafeInteger(offset) || offset < 0) return respond({ code: "bad_request" }, 400);
   try {
-    const report = await privateReport({ userId: session.userId, appToken: session.appToken, appId: config.id }, offset);
+    const report = await privateReport({
+      userId: session.userId, appToken: session.appToken, appId: config.id,
+      ownerLogin: profile === null ? undefined : session.login,
+      signal: request.signal,
+    }, offset);
     return respond({ ...report, login: session.login, install: "https://github.com/apps/" + config.slug + "/installations/new" });
   } catch (error) {
     const status = error instanceof MetadataError ? error.status : 502;

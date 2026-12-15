@@ -11,6 +11,7 @@ import {
 export interface SessionUser {
   login: string;
   avatarUrl: string;
+  hasMetadata?: boolean;
 }
 
 interface SessionContextValue {

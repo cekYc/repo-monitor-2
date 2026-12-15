@@ -51,7 +51,7 @@ function read(username: string): CachedAnalysis | null {
     if (!raw) return null;
     const entry = JSON.parse(raw) as CacheEntry;
     if (!entry?.data?.user) return null;
-    if (entry.data.analysisScope !== "public") {
+    if (entry.data.analysisScope !== "public" || entry.data.repos.some(r => r.private)) {
       localStorage.removeItem(cacheKey(username));
       return null;
     }
@@ -75,7 +75,7 @@ export function readAny(username: string): CachedAnalysis | null {
 }
 
 export function writeAnalysis(username: string, data: UserAnalysis) {
-  if (data.analysisScope !== "public") return;
+  if (data.analysisScope !== "public" || data.repos.some(r => r.private)) return;
   try {
     const entry: CacheEntry = { timestamp: Date.now(), data };
     localStorage.setItem(cacheKey(username), JSON.stringify(entry));

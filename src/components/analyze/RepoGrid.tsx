@@ -31,6 +31,7 @@ export type SortKey =
   | "stars"
   | "forks"
   | "size"
+  | "disk"
   | "languages"
   | "created"
   | "name";
@@ -48,6 +49,7 @@ const SORTS: { id: SortKey; labelKey: TranslationKey }[] = [
   { id: "stars", labelKey: "repos.sort.stars" },
   { id: "forks", labelKey: "repos.sort.forks" },
   { id: "size", labelKey: "repos.sort.size" },
+  { id: "disk", labelKey: "private.disk" },
   { id: "languages", labelKey: "repos.sort.languages" },
   { id: "created", labelKey: "repos.sort.created" },
   { id: "name", labelKey: "repos.sort.name" },
@@ -56,38 +58,33 @@ const SORTS: { id: SortKey; labelKey: TranslationKey }[] = [
 function sortRepos(repos: RepoInfo[], key: SortKey, direction: SortDirection): RepoInfo[] {
   const out = [...repos];
   const mul = direction === "desc" ? 1 : -1;
+  // Unknown measurements stay at the bottom in either direction.
+  const numeric = (value: (repo: RepoInfo) => number | undefined) => out.sort((a, b) => {
+    const x = value(a), y = value(b);
+    if (x === undefined || y === undefined) return Number(x === undefined) - Number(y === undefined);
+    return mul * (y - x);
+  });
 
   switch (key) {
     case "updated":
       return out.sort((a, b) => mul * (getRepoActivityTimestamp(b) - getRepoActivityTimestamp(a)));
     case "commits":
-      return out.sort(
-        (a, b) =>
-          mul * ((b.advancedMetrics?.totalCommits ?? 0) - (a.advancedMetrics?.totalCommits ?? 0)),
-      );
+      return numeric(r => r.advancedMetrics?.totalCommits);
     case "commitsLastMonth":
-      return out.sort(
-        (a, b) =>
-          mul *
-          ((b.advancedMetrics?.commitsLastMonth ?? 0) - (a.advancedMetrics?.commitsLastMonth ?? 0)),
-      );
+      return numeric(r => r.advancedMetrics?.commitsLastMonth);
     case "score":
-      return out.sort(
-        (a, b) =>
-          mul * ((b.advancedMetrics?.projectScore ?? 0) - (a.advancedMetrics?.projectScore ?? 0)),
-      );
+      return numeric(r => r.advancedMetrics?.projectScore);
     case "stars":
       return out.sort((a, b) => mul * (b.stargazers_count - a.stargazers_count));
     case "forks":
       return out.sort((a, b) => mul * (b.forks_count - a.forks_count));
     case "size":
-      return out.sort((a, b) => {
-        const sizeB = b.userContribution?.contributedBytes ?? b.totalBytes;
-        const sizeA = a.userContribution?.contributedBytes ?? a.totalBytes;
-        return mul * (sizeB - sizeA);
-      });
+      return numeric(r => r.privateMetadata?.languages === null ? undefined :
+        r.isContributed ? r.userContribution?.contributedBytes ?? r.totalBytes : r.totalBytes);
+    case "disk":
+      return numeric(r => r.privateMetadata?.diskBytes === null ? undefined : r.size);
     case "languages":
-      return out.sort((a, b) => mul * (b.languagePercentages.length - a.languagePercentages.length));
+      return numeric(r => r.privateMetadata?.languages === null ? undefined : r.languagePercentages.length);
     case "created":
       return out.sort(
         (a, b) => mul * (new Date(b.created_at).getTime() - new Date(a.created_at).getTime()),
@@ -103,6 +100,8 @@ function sortRepos(repos: RepoInfo[], key: SortKey, direction: SortDirection): R
 
 export default function RepoGrid({
   workspace,
+  ownerView,
+  activityRepos,
   repos,
   languages,
   owner,
@@ -113,6 +112,8 @@ export default function RepoGrid({
   isSample = false,
 }: {
   workspace: string;
+  ownerView: boolean;
+  activityRepos: RepoInfo[];
   repos: RepoInfo[];
   languages: { name: string; value: number }[];
   owner: string;
@@ -326,7 +327,7 @@ export default function RepoGrid({
         apiData={dailyData}
         retry={() => void fetchDaily(owner)}
         loading={dailyLoading}
-        ownedRepos={repos}
+        ownedRepos={activityRepos}
         contributedRepos={contributedRepos}
         owner={owner}
       />
@@ -342,7 +343,7 @@ export default function RepoGrid({
       <span>{t("stats.language")}</span>
       <span>Commit</span>
       <span>{t("metric.stars")}</span>
-      <span>{t("stats.table.size")}</span>
+      <span>{tab === "owned" ? t("owner.sizes") : t("stats.table.size")}</span>
       <span>{tr ? "Proje puanı" : "Project score"}</span>
       <span>{t("repos.sort.updated")}</span>
     </div>
@@ -437,7 +438,7 @@ export default function RepoGrid({
               <option key={l}>{l}</option>
             ))}
           </select>
-          <select
+          {(!ownerView || tab !== "owned") && <select
             aria-label={t("repos.visibility.label")}
             className="field w-auto"
             value={visibility}
@@ -449,11 +450,11 @@ export default function RepoGrid({
             <option value="all">{t("repos.visibility.all")}</option>
             <option value="public">{t("repos.visibility.public")}</option>
             <option value="private">{t("repos.visibility.private")}</option>
-          </select>
+          </select>}
           <button onClick={clearFilters} className="btn btn-ghost">
             {t("action.clearFilters")}
           </button>
-          <span>{tab === "owned" ? t("repos.forksExcluded") : t("repos.contributedHint")}</span>
+          <span>{tab === "owned" ? t(ownerView ? "owner.forks" : "repos.forksExcluded") : t("repos.contributedHint")}</span>
         </div>
       )}
       {tab === "owned" && excluded.size > 0 && (
@@ -466,9 +467,10 @@ export default function RepoGrid({
       )}
       {selectionMode && (
         <div className="control-row">
+          {activeRepos.some(r => r.private) && <span>{t("owner.export")}</span>}
           <button
             className="btn btn-ghost btn-sm"
-            onClick={() => setSelected(new Set(visible.map((r) => r.fullName || r.name)))}
+            onClick={() => setSelected(new Set(visible.filter(r => !r.private).map((r) => r.fullName || r.name)))}
           >
             {t("repos.export.selectAll")}
           </button>
@@ -583,7 +585,7 @@ export default function RepoGrid({
           </h2>
           {head}
           {activeRepos
-            .filter((r) => selected.has(r.fullName || r.name))
+            .filter((r) => !r.private && selected.has(r.fullName || r.name))
             .map((r) => (
               <RepoCard
                 key={r.fullName || r.name}

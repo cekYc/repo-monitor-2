@@ -174,6 +174,9 @@ export default function PrivateWorkspace({ authFailed }: { authFailed: boolean }
           <p>{t("private.permission")}</p>
         </div>
         {report && report.total > 0 && <div className="pm-actions">
+          <Link href={"/?user=" + encodeURIComponent(report.login)} className="btn btn-primary">
+            {t("owner.overview")}
+          </Link>
           <a className="btn btn-soft" href={installations} target="_blank"
             rel="noreferrer">{t("private.manage")}<ArrowUpRight size={15} /></a>
           <button className="btn btn-ghost" aria-label={t("private.recheck")} title={t("private.recheck")}

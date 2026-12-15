@@ -53,7 +53,8 @@ GitHub profiles show a tiny language bar, but it doesn't tell you much. If you w
 
 ### Authentication
 - **GitHub OAuth Login** — Sign in with your GitHub account via OAuth 2.0
-- **Private repositories** — Only the separate `/private` workspace displays metadata for your selected private repositories.
+- **Personal overview** — Sign in with the read-only GitHub App to see your own public and authorized private repositories together. Switch between all, public and private to recalculate the table, languages, code size and GitHub disk usage. The private chart counts each repository once on its last push date. Insights also compares public and private language shares. The separate `/private` workspace includes organization repositories you have authorized.
+- **Privacy** — Only the signed-in owner loads private metadata, in sequential batches. It stays out of public reports, PNG exports, watch checks and browser analysis caches. Commit history, project scores and source-dependent tools use public data only. No private source or write permission is requested.
 - **Session security** — Encrypted HttpOnly cookie, PKCE and an eight-hour maximum session. Personal access tokens are not accepted.
 - **CSRF Protection** — OAuth state parameter validation on every login flow
 
@@ -71,7 +72,7 @@ GitHub profiles show a tiny language bar, but it doesn't tell you much. If you w
 - **URL Sharing** — `repom.eraycicek.dev/?user=cekYc` → auto-analyze
 - **Recent Searches** — Last 8 searches saved as clickable chips
 - **Sort & Filter** — Filter by language, sort by update date / stars / size / language count / name
-- **Fork Exclusion** — Only analyzes repositories the user authored
+- **Forks** — Public profiles exclude forks. The GitHub App owner's personal overview includes them.
 
 ### Comparison & Export
 - **User Comparison** — Compare two users side-by-side with head-to-head metric bars, winner badges, and grouped bar chart
@@ -182,6 +183,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 |---|---|
 | `GET /api/analyze?username=` | Public profile analysis |
 | `GET /api/private?offset=0` | Up to 20 private repositories and their language breakdowns. Access is checked on every request. |
+| `GET /api/private?profile=<login>&offset=0` | Owner overview only. Requires the session login and limits results to that GitHub account ID. |
 | `GET /api/analyze-stream?username=` | SSE streaming analysis with progress |
 | `GET /api/analyze-org?org=` | Organization analysis |
 | `GET /api/repo-analysis?owner=&repo=` | Deep single-repo analysis (contributors, bus factor, commit cadence, releases, hygiene) |

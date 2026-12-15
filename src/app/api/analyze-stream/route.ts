@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { fetchUserAnalysis } from "@/lib/github";
 import { classifyGithubError } from "@/lib/api-error";
-import { resolveToken } from "@/lib/request-token";
+import { getSession } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
@@ -17,7 +17,9 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const { token } = await resolveToken();
+  const session = await getSession();
+  const ownerId = session?.appToken && session.login.toLowerCase() === username.toLowerCase()
+    ? session.userId : undefined;
 
   let customExtensions: { ext: string; lang: string; color: string }[] | undefined;
   if (extensionsParam) {
@@ -41,9 +43,10 @@ export async function GET(request: NextRequest) {
       try {
         const analysis = await fetchUserAnalysis(
           username,
-          token,
+          session?.publicToken,
           (current, total, repoName) => send("progress", { current, total, repoName }),
-          customExtensions
+          customExtensions,
+          ownerId
         );
         send("complete", analysis);
       } catch (error: unknown) {
@@ -61,7 +64,8 @@ export async function GET(request: NextRequest) {
   return new Response(stream, {
     headers: {
       "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
+      "Cache-Control": "private, no-store",
+      Vary: "Cookie",
       Connection: "keep-alive",
     },
   });

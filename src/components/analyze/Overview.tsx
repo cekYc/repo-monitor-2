@@ -5,6 +5,7 @@ import {
   BookMarked,
   ChevronDown,
   CircleHelp,
+  CircleDot,
   GitCommitHorizontal,
   GitFork,
   Maximize2,
@@ -39,14 +40,20 @@ type OverviewProps = ReturnType<typeof languageTotals> & { repos: RepoInfo[]; sa
 export default function Overview({ repos, languages, totalBytes, sample }: OverviewProps) {
   const { t, locale } = useLocale();
   const fmt = useFormat();
+  const privateOnly = repos.length > 0 && repos.every(r => r.privateMetadata);
+  const openItems = repos.map(r => r.privateMetadata?.openItems);
   const figures = [
     [BookMarked, locale === "tr" ? "Repo" : "Repos", repos.length, "#8d68d9"],
-    [
+    privateOnly ? [
+      CircleDot, t("private.open"),
+      openItems.some(n => n == null) ? null : openItems.reduce<number>((sum, n) => sum + (n ?? 0), 0),
+      "#f26454",
+    ] as const : [
       GitCommitHorizontal,
       locale === "tr" ? "Commit" : "Commits",
       repos.reduce((a, r) => a + (r.advancedMetrics?.totalCommits ?? 0), 0),
       "#f26454",
-    ],
+    ] as const,
     [Star, t("metric.totalStars"), repos.reduce((a, r) => a + r.stargazers_count, 0), "#e59d15"],
     [GitFork, t("metric.totalForks"), repos.reduce((a, r) => a + r.forks_count, 0), "#0eaa94"],
   ] as const;
@@ -74,21 +81,21 @@ export default function Overview({ repos, languages, totalBytes, sample }: Overv
                   label
                 )}
               </dt>
-              <dd title={fmt.num(n)}>
-                {n < 1000000 ? fmt.num(n) : n.toLocaleString(fmt.tag, { notation: "compact" })}
+              <dd title={n === null ? undefined : fmt.num(n)}>
+                {n === null ? "—" : n < 1000000 ? fmt.num(n) : n.toLocaleString(fmt.tag, { notation: "compact" })}
               </dd>
             </div>
           ))}
         </dl>
-        <Pulse repos={repos} sample={sample} />
+        <Pulse repos={repos} sample={sample} lastPush={privateOnly} />
       </section>
       <Languages repos={repos} languages={languages} totalBytes={totalBytes} />
     </div>
   );
 }
 
-function Pulse({ repos, sample }: Pick<OverviewProps, "repos" | "sample">) {
-  const { locale } = useLocale();
+function Pulse({ repos, sample, lastPush }: Pick<OverviewProps, "repos" | "sample"> & { lastPush: boolean }) {
+  const { locale, t } = useLocale();
   const fmt = useFormat();
   const tr = locale === "tr";
   const [range, setRange] = useState(30);
@@ -99,7 +106,7 @@ function Pulse({ repos, sample }: Pick<OverviewProps, "repos" | "sample">) {
   const distinct = repos.some(
     (r) => !r.advancedMetrics?.commitsByDate && r.advancedMetrics?.commitDates.length,
   );
-  const title = distinct
+  const title = lastPush ? t("owner.pushes") : distinct
     ? tr
       ? "Aktif repolar"
       : "Active repositories"
@@ -108,7 +115,12 @@ function Pulse({ repos, sample }: Pick<OverviewProps, "repos" | "sample">) {
       : "Commit activity";
   const points = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const { advancedMetrics: m } of repos) {
+    for (const { advancedMetrics: m, pushed_at } of repos) {
+      if (lastPush && pushed_at) {
+        const day = pushed_at.slice(0, 10);
+        counts.set(day, (counts.get(day) ?? 0) + 1);
+        continue;
+      }
       if (!m) continue;
       if (distinct) {
         for (const day of new Set(m.commitDates.map((d) => d.slice(0, 10))))
@@ -123,7 +135,7 @@ function Pulse({ repos, sample }: Pick<OverviewProps, "repos" | "sample">) {
       const at = new Date(Date.parse(end) - (range - i - 1) * 86400000);
       return { label: date.format(at), count: counts.get(at.toISOString().slice(0, 10)) ?? 0 };
     });
-  }, [range, end, repos, fmt, distinct]);
+  }, [range, end, repos, fmt, distinct, lastPush]);
   const step = Math.max(1, Math.ceil(Math.max(...points.map((p) => p.count)) / 3));
   const x = (i: number) => (100 * i) / (range - 1);
   const y = (i: number) => 100 - (100 * points[i].count) / (step * 3);
@@ -144,7 +156,7 @@ function Pulse({ repos, sample }: Pick<OverviewProps, "repos" | "sample">) {
             <span tabIndex={0} className="hint" aria-label={tr ? "Kapsam" : "Coverage"}>
               <CircleHelp size={14} />
               <span>
-                {tr
+                {lastPush ? t("owner.pushHint") : tr
                   ? "Her reponun en yeni 100 commit’i incelenir. Uzun geçmişlerde toplam commit sayısı tahminidir."
                   : "Based on up to 100 recent commits per repo. All-time totals for long histories are estimates."}
               </span>
@@ -266,6 +278,9 @@ export function Languages({ repos, languages, totalBytes }: Omit<OverviewProps, 
     parts[i].name === t("stats.other") ? "#bdb8c8" : getLanguageColor(parts[i].name, i);
   const current = hover !== null ? parts[hover] : null;
   const title = tr ? "Dil dağılımı" : "Language breakdown";
+  const measured = repos.filter(r => r.privateMetadata?.diskBytes !== null);
+  const diskBytes = measured.reduce((sum, r) => sum + r.size * 1024, 0);
+  const missingCode = repos.filter(r => r.privateMetadata?.languages === null).length;
   return (
     <section className="card language-panel">
       <div className="panel-heading">
@@ -332,10 +347,17 @@ export function Languages({ repos, languages, totalBytes }: Omit<OverviewProps, 
           {!parts.length && <p className="t-small text-muted">{t("repo.noLangs")}</p>}
         </div>
       </div>
-      <div className="code-total">
-        <span>{t("compare.totalCode")}</span>
-        <b>{formatBytes(totalBytes)}</b>
+      <div className="code-total repo-sizes" title={t("private.explain")}>
+        <div><span>{t("compare.totalCode")}</span>
+          <b>{missingCode && missingCode === repos.length ? "—" : formatBytes(totalBytes)}</b>
+        </div>
+        {repos.length > 0 && <div>
+          <span>{t("private.disk")}</span>
+          <b>{measured.length ? formatBytes(diskBytes) : "—"}</b>
+        </div>}
       </div>
+      {missingCode > 0 && <p className="note mt-2">{t("private.missing")}</p>}
+      {measured.length < repos.length && <p className="note mt-2">{t("owner.diskMissing")}</p>}
       <dialog
         ref={dialog}
         className="sheet"
